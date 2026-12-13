@@ -7,10 +7,10 @@ signal restart_requested
 signal menu_requested
 
 const LEGEND_ITEMS := [
-	"1/2/3: Pit Lastik Seçimi",
-	"G: Geri Vites (R)",
-	"R: Piste Dön (Sıfırla)",
-	"C: Kamera  ·  T/B: TC/ABS",
+	"Direksiyon Pedi · Gaz/Fren Pedalları",
+	"Üst Bar: R·Geri / Sıfırla / Kamera",
+	"Pit: Lastik Kartına Dokun",
+	"II / Geri Tuşu: Duraklat & Devam",
 ]
 
 var _margin: MarginContainer
@@ -135,10 +135,6 @@ func _ready() -> void:
 	_menu_button.custom_minimum_size = Vector2(0, 48)
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 	_box.add_child(_menu_button)
-
-	var hint := FlybyUI.text_label("ESC / P  ·  DEVAM", 12, Color(FlybyUI.DIM, 0.72), FlybyUI.semibold())
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_box.add_child(hint)
 	_update_responsive_layout()
 
 

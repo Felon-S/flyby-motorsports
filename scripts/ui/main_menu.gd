@@ -189,7 +189,7 @@ func _build_layout() -> void:
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	footer.add_child(info)
 
-	var build := FlybyUI.text_label("PROTOTİP v0.1  ·  GODOT 4", 12, Color(FlybyUI.DIM, 0.65), FlybyUI.semibold())
+	var build := FlybyUI.text_label("PROTOTİP v0.1  ·  ANDROID", 12, Color(FlybyUI.DIM, 0.65), FlybyUI.semibold())
 	build.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer.add_child(build)
 
@@ -418,13 +418,7 @@ func _build_settings() -> void:
 			Settings.save_settings()))
 
 	box.add_child(_divider())
-	box.add_child(_section_header("SÜRÜŞ & KUMANDA"))
-
-	box.add_child(_choice_row("DOKUNMATİK KUMANDA", ["OTOMATİK", "AÇIK", "KAPALI"], Settings.touch_mode,
-		func(value: int) -> void:
-			Settings.touch_mode = value
-			Settings.save_settings()))
-	box.add_child(_hint("Otomatik, dokunmatik ekranı algılar."))
+	box.add_child(_section_header("KAMERA"))
 
 	box.add_child(_choice_row("KAMERA", ["TAKİP", "KAPUT", "KOKPİT"], Settings.camera_mode,
 		func(value: int) -> void:
@@ -547,10 +541,12 @@ func _set_settings_visible(on: bool) -> void:
 			_volume_slider.release_focus()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and _settings_dim and _settings_dim.visible and event.is_action_pressed("ui_cancel"):
-		_set_settings_visible(false)
-		get_viewport().set_input_as_handled()
+func is_settings_open() -> bool:
+	return _settings_dim != null and _settings_dim.visible
+
+
+func close_settings() -> void:
+	_set_settings_visible(false)
 
 
 # ---------------------------------------------------------------------------

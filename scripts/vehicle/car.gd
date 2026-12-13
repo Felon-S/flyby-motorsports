@@ -358,18 +358,11 @@ func _read_inputs() -> void:
 	else:
 		throttle_input = Input.get_action_strength("throttle")
 		brake_input = Input.get_action_strength("brake")
-
-		var kb_steer := Input.get_axis("steer_right", "steer_left")
-		var pad_steer := -Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
-		if absf(pad_steer) > 0.08 and absf(pad_steer) > absf(kb_steer):
-			steer_input = clampf(pad_steer, -1.0, 1.0)
-		else:
-			steer_input = kb_steer
-
-		var pad_throttle := clampf(Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT), 0.0, 1.0)
-		var pad_brake := clampf(Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT), 0.0, 1.0)
-		throttle_input = maxf(throttle_input, pad_throttle)
-		brake_input = maxf(brake_input, pad_brake)
+		steer_input = clampf(
+			Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right"),
+			-1.0,
+			1.0
+		)
 
 		if TouchInput.enabled:
 			throttle_input = maxf(throttle_input, TouchInput.throttle)
@@ -383,13 +376,6 @@ func _read_inputs() -> void:
 				throttle_input = 0.0
 			if forward_speed * 3.6 > limit + 5.0:
 				brake_input = maxf(brake_input, 0.22)
-
-		if Input.is_action_just_pressed("toggle_tc"):
-			tc_enabled = not tc_enabled
-			if not tc_enabled:
-				_tc_state = 1.0
-		if Input.is_action_just_pressed("toggle_abs"):
-			abs_enabled = not abs_enabled
 
 
 func _rpm_for_gear(g: int) -> float:
@@ -649,8 +635,6 @@ func _apply_brakes_to_wheels(delta: float) -> void:
 		var max_torque := brake_torque_front if w.front else brake_torque_rear
 		var torque := max_torque * brake_pedal
 		if not w.front:
-			if brake_input < 0.05:
-				torque += handbrake_torque * Input.get_action_strength("handbrake")
 			if parked:
 				torque += 320.0
 		var locking := (w.slip_ratio < -0.13) if forward_speed >= 0.0 else (w.slip_ratio > 0.13)

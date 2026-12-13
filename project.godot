@@ -35,8 +35,6 @@ TouchInput="*res://scripts/touch_input.gd"
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
-window/size/window_width_override=1440
-window/size/window_height_override=810
 window/handheld/orientation=4
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"

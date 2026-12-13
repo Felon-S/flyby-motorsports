@@ -1,8 +1,7 @@
 class_name RaceHud
 extends Control
-## Flyby Motorsports race HUD. Drawn with CanvasItem primitives, using the
-## project fonts. Responsive: a full desktop layout plus a compact touch layout
-## and a cockpit dashboard overlay for the first-person camera.
+## Flyby Motorsports mobile race HUD. Drawn with CanvasItem primitives, using the
+## project fonts with a compact touch-first layout and cockpit dashboard overlay.
 
 const ACCENT := FlybyUI.ACCENT
 const CYAN := FlybyUI.CYAN
@@ -34,11 +33,10 @@ var _display: Font
 var _num: Font
 var _sc := 1.0
 var _time := 0.0
-var _show_telemetry := false
 var _map_points := PackedVector2Array()
 var _map_bounds := Rect2()
 var _map_ready := false
-var _compact := false
+var _compact := true
 var _panel_style: StyleBoxFlat
 var _plate_style: StyleBoxFlat
 var _pit_card_rects: Array[Rect2] = []
@@ -75,8 +73,6 @@ func setup(main_node: Node, track_node: RaceTrack, car_node: PrototypeCar) -> vo
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		_time += delta
-		if Input.is_action_just_pressed("telemetry"):
-			_show_telemetry = not _show_telemetry
 	queue_redraw()
 
 
@@ -84,6 +80,8 @@ func _input(event: InputEvent) -> void:
 	if not visible or get_tree().paused or not is_instance_valid(main):
 		return
 	if not (main.in_pit_lane or main.pit_awaiting_choice or main.pit_service_active):
+		return
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 
 	var click_pos := Vector2.ZERO
@@ -144,37 +142,23 @@ func _draw() -> void:
 	if size.x < 10.0 or size.y < 10.0:
 		return
 	_sc = clampf(size.y / 900.0, 0.55, 2.0)
-	var touch := false
-	var settings := get_node_or_null("/root/Settings")
-	if settings:
-		touch = settings.is_touch_enabled()
-	_compact = touch or size.x / maxf(size.y, 1.0) < 1.5
+	_compact = true
 	var w := size.x
 	var h := size.y
 	var m := 22.0 * _sc
 
-	_draw_lap_panel(Vector2(m, m), Vector2((330.0 if _compact else 382.0) * _sc, (158.0 if _compact else 200.0) * _sc))
-	var map_size := (176.0 if _compact else 228.0) * _sc
+	_draw_lap_panel(Vector2(m, m), Vector2(330.0 * _sc, 158.0 * _sc))
+	var map_size := 176.0 * _sc
 	_draw_minimap(Vector2(w - m - map_size, m), Vector2(map_size, map_size))
 
-	if _compact:
-		_draw_tire_panel(Vector2(m, m + 168.0 * _sc), Vector2(280.0 * _sc, 114.0 * _sc))
-		if main.camera_mode != 2:
-			_draw_compact_cluster(Vector2(w * 0.5 - 152.0 * _sc, h - 150.0 * _sc), Vector2(304.0 * _sc, 126.0 * _sc))
+	_draw_tire_panel(Vector2(m, m + 168.0 * _sc), Vector2(280.0 * _sc, 114.0 * _sc))
+	if main.camera_mode != 2:
+		_draw_compact_cluster(Vector2(w * 0.5 - 152.0 * _sc, h - 150.0 * _sc), Vector2(304.0 * _sc, 126.0 * _sc))
 	else:
-		if main.camera_mode != 2:
-			_draw_input_panel(Vector2(m, h - m - 232.0 * _sc), Vector2(376.0 * _sc, 232.0 * _sc))
-			_draw_tach(Vector2(w - m - 360.0 * _sc, h - m - 286.0 * _sc), Vector2(360.0 * _sc, 286.0 * _sc))
-
-	if main.camera_mode == 2:
 		_draw_cockpit(w, h)
 
 	_draw_pit_banner(w, h)
 	_draw_messages(w, h)
-	if not _compact and main.camera_mode != 2:
-		_draw_help(w, h)
-	if _show_telemetry and not _compact:
-		_draw_telemetry(Vector2(m, m + 212.0 * _sc), Vector2(382.0 * _sc, 368.0 * _sc))
 
 
 # ---------------------------------------------------------------------------
@@ -232,47 +216,6 @@ func _draw_lap_panel(pos: Vector2, panel: Vector2) -> void:
 
 	_text("SON TUR", Vector2(col2_x, footer_label_y), 10.0 if _compact else 11.0, DIM, _semi)
 	_text(_fmt(main.last_lap_time), Vector2(col2_x, footer_val_y), val_px, TEXT, _num)
-
-
-func _draw_input_panel(pos: Vector2, panel: Vector2) -> void:
-	_panel(pos, panel, CYAN)
-	var x := pos.x + 18.0 * _sc
-	var right_x := pos.x + panel.x - 18.0 * _sc
-	var y := pos.y + 20.0 * _sc
-	_text("SÜRÜCÜ GİRDİSİ", Vector2(x, y), 11.0, DIM, _semi)
-
-	var bar_x := x + 72.0 * _sc
-	var bar_w := panel.x - 108.0 * _sc
-	_draw_bar("GAZ", car.throttle_input, Vector2(bar_x, y + 11.0 * _sc), bar_w, 7.0 * _sc, GREEN)
-	_draw_bar("FREN", car.brake_input, Vector2(bar_x, y + 30.0 * _sc), bar_w, 7.0 * _sc, RED)
-
-	var sy := y + 56.0 * _sc
-	_text("DİREKSİYON", Vector2(x, sy + 4.0 * _sc), 10.0, DIM, _semi)
-	var track_w := 164.0 * _sc
-	var center := Vector2(bar_x + track_w * 0.5, sy)
-	draw_rect(Rect2(center - Vector2(track_w * 0.5, 2.0 * _sc), Vector2(track_w, 4.0 * _sc)), Color(1, 1, 1, 0.12))
-	draw_rect(Rect2(center - Vector2(1.0 * _sc, 4.0 * _sc), Vector2(2.0 * _sc, 8.0 * _sc)), Color(1, 1, 1, 0.25))
-	draw_rect(Rect2(center + Vector2(car.steer_input * (track_w * 0.48) - 2.5 * _sc, -6.0 * _sc), Vector2(5.0 * _sc, 12.0 * _sc)), CYAN)
-
-	var div_y := pos.y + 92.0 * _sc
-	draw_line(Vector2(x, div_y), Vector2(right_x, div_y), Color(1, 1, 1, 0.08), 1.0)
-
-	# Tire compound + wear block inside the panel.
-	var ty := pos.y + 114.0 * _sc
-	_text("LASTİK", Vector2(x, ty), 11.0, DIM, _semi)
-	_draw_compound_badge(Vector2(x + 56.0 * _sc, ty - 14.0 * _sc), _current_compound(), true)
-	_text_right("%d%%" % int(round(car.get_average_wear() * 100.0)),
-		Vector2(right_x, ty), 15.0, TEXT, _num)
-	_draw_wear_bars(Vector2(x, ty + 14.0 * _sc), panel.x - 36.0 * _sc, true)
-
-	var chip_y := pos.y + panel.y - 34.0 * _sc
-	var chip_x := x
-	chip_x = _chip("TC", chip_x, chip_y, car.tc_enabled, YELLOW if car.tc_active else GREEN, car.tc_active)
-	chip_x = _chip("ABS", chip_x + 6.0 * _sc, chip_y, car.abs_enabled, CYAN, car.abs_active)
-	var rev_active: bool = car.gear == -1
-	chip_x = _chip("R · GERİ", chip_x + 6.0 * _sc, chip_y, rev_active, RED, rev_active)
-	_chip("PİT" if car.pit_limiter_enabled else "YARIŞ", chip_x + 6.0 * _sc, chip_y,
-		car.pit_limiter_enabled, YELLOW, car.pit_limiter_enabled)
 
 
 func _draw_tire_panel(pos: Vector2, panel: Vector2) -> void:
@@ -338,15 +281,6 @@ func _wear_color(wear: float) -> Color:
 	return GREEN
 
 
-func _draw_bar(label: String, value: float, pos: Vector2, bar_w: float, bar_h: float, color: Color) -> void:
-	_text(label, Vector2(pos.x - 72.0 * _sc, pos.y + bar_h + 1.0 * _sc), 10.0, DIM, _semi)
-	draw_rect(Rect2(pos, Vector2(bar_w, bar_h)), Color(1, 1, 1, 0.1))
-	draw_rect(Rect2(pos, Vector2(clampf(value, 0.0, 1.0) * bar_w, bar_h)), color)
-	for i in range(1, 8):
-		var tx := pos.x + bar_w * float(i) / 8.0
-		draw_line(Vector2(tx, pos.y), Vector2(tx, pos.y + bar_h), Color(0, 0, 0, 0.25), 1.0)
-
-
 func _chip(text: String, x: float, y: float, active: bool, active_color: Color, bright_pill: bool = false) -> float:
 	var pad := 9.0 * _sc
 	var w := _width(text, 10.5, _semi) + pad * 2.0
@@ -373,95 +307,8 @@ func _badge(text: String, pos: Vector2, color: Color) -> void:
 
 
 # ---------------------------------------------------------------------------
-# Tachometer
+# Compact Cluster
 # ---------------------------------------------------------------------------
-func _draw_tach(pos: Vector2, panel: Vector2) -> void:
-	_panel(pos, panel)
-	var rpm_ratio := clampf(car.rpm / maxf(car.redline_rpm, 1.0), 0.0, 1.0)
-
-	# Top row of 10 LED shift lights.
-	var led_w := 15.0 * _sc
-	var led_h := 5.5 * _sc
-	var led_gap := 5.0 * _sc
-	var leds_total := 10.0 * led_w + 9.0 * led_gap
-	var led_x0 := pos.x + (panel.x - leds_total) * 0.5
-	var led_y := pos.y + 13.0 * _sc
-	var flash_off := rpm_ratio > 0.94 and int(_time * 16.0) % 2 == 1
-	for i in 10:
-		var lit := rpm_ratio >= (0.48 + float(i) * 0.048) and not flash_off
-		var col := GREEN if i < 4 else (YELLOW if i < 7 else RED)
-		var r := Rect2(led_x0 + float(i) * (led_w + led_gap), led_y, led_w, led_h)
-		if lit:
-			draw_rect(Rect2(r.position - Vector2(1.0 * _sc, 1.0 * _sc), r.size + Vector2(2.0 * _sc, 2.0 * _sc)),
-				Color(col, 0.30))
-			draw_rect(r, col)
-		else:
-			draw_rect(r, Color(1, 1, 1, 0.08))
-
-	# Outer 240-degree glowing RPM arc (135 deg -> 375 deg, clear of lower-right Gear Box).
-	var center := pos + Vector2(panel.x * 0.44, 146.0 * _sc)
-	var radius := 96.0 * _sc
-	var start_angle := deg_to_rad(135.0)
-	var sweep := deg_to_rad(240.0)
-
-	draw_arc(center, radius, start_angle, start_angle + sweep, 72, Color(1, 1, 1, 0.08), 8.5 * _sc, true)
-	var red_start := start_angle + sweep * 0.84
-	draw_arc(center, radius, red_start, start_angle + sweep, 24, Color(0.95, 0.16, 0.10, 0.72), 8.5 * _sc, true)
-
-	var arc_col := RED if rpm_ratio > 0.86 else ACCENT
-	if rpm_ratio > 0.005:
-		var active_end := start_angle + sweep * rpm_ratio
-		draw_arc(center, radius, start_angle, active_end, 64, Color(arc_col, 0.24), 14.0 * _sc, true)
-		draw_arc(center, radius, start_angle, active_end, 64, arc_col, 5.0 * _sc, true)
-
-	# 1..8 RPM ticks (0..8 scale, labels 1..8 clear of lower-right Gear Box).
-	for i in 9:
-		var a := start_angle + sweep * float(i) / 8.0
-		var dir := Vector2(cos(a), sin(a))
-		draw_line(center + dir * (radius - 11.0 * _sc), center + dir * (radius + 2.5 * _sc),
-			Color(1, 1, 1, 0.55), 1.6 * _sc, true)
-		if i >= 1:
-			var lp := center + dir * (radius - 23.0 * _sc)
-			var tick_col := RED if i >= 7 else DIM
-			_text_centered("%d" % i, lp.x, lp.y + 3.5 * _sc, 9.5, tick_col, _num)
-
-	# Glowing tip marker on the outer RPM arc (no center-crossing needle).
-	var tip_angle := start_angle + sweep * rpm_ratio
-	var tip_dir := Vector2(cos(tip_angle), sin(tip_angle))
-	var tip_pos := center + tip_dir * radius
-	draw_circle(tip_pos, 8.5 * _sc, Color(arc_col, 0.30))
-	draw_line(center + tip_dir * (radius - 9.0 * _sc), center + tip_dir * (radius + 5.0 * _sc),
-		Color.WHITE, 2.8 * _sc, true)
-	draw_circle(tip_pos, 3.6 * _sc, Color.WHITE)
-
-	# Crisp central KM/H speed readout.
-	_text_centered("x1000 RPM", center.x, center.y - 30.0 * _sc, 8.5, DIM, _semi)
-	_text_centered("%d" % int(round(car.speed_kmh)), center.x, center.y + 15.0 * _sc, 48.0, TEXT, _display)
-	_text_centered("KM/H", center.x, center.y + 33.0 * _sc, 10.5, DIM, _semi)
-
-	# Lower-right framed Gear Box (clear of tick 8).
-	var gear_col := RED if car.gear == -1 else ACCENT
-	var gear_rect := Rect2(pos.x + panel.x - 84.0 * _sc, pos.y + 178.0 * _sc, 68.0 * _sc, 64.0 * _sc)
-	draw_rect(gear_rect, Color(0.012, 0.018, 0.028, 0.92))
-	draw_rect(gear_rect, Color(gear_col, 0.50), false, 1.2)
-	draw_rect(Rect2(gear_rect.position, Vector2(gear_rect.size.x, 2.5 * _sc)), gear_col)
-	var gcx := gear_rect.position.x + gear_rect.size.x * 0.5
-	_text_centered("VİTES", gcx, gear_rect.position.y + 15.0 * _sc, 8.5, DIM, _semi)
-	_text_centered(car.get_gear_text(), gcx, gear_rect.position.y + 53.0 * _sc, 40.0, gear_col, _display)
-
-	# Bottom AERO / G-FORCE / RPM telemetry footer.
-	var footer_div_y := pos.y + panel.y - 34.0 * _sc
-	draw_line(Vector2(pos.x + 14.0 * _sc, footer_div_y),
-		Vector2(pos.x + panel.x - 14.0 * _sc, footer_div_y), Color(1, 1, 1, 0.08), 1.0)
-	var footer_y := pos.y + panel.y - 13.0 * _sc
-	_text("AERO %.1f kN" % ((car.downforce_front + car.downforce_rear) / 1000.0),
-		Vector2(pos.x + 16.0 * _sc, footer_y), 9.5, DIM, _num)
-	_text_centered("YAN %.2f g" % absf(car.lat_accel / 9.81),
-		pos.x + panel.x * 0.52, footer_y, 9.5, DIM, _num)
-	_text_right("RPM %d" % int(car.rpm),
-		Vector2(pos.x + panel.x - 16.0 * _sc, footer_y), 9.5, DIM, _num)
-
-
 func _draw_compact_cluster(pos: Vector2, panel: Vector2) -> void:
 	_panel(pos, panel)
 	var x := pos.x + 18.0 * _sc
@@ -474,6 +321,9 @@ func _draw_compact_cluster(pos: Vector2, panel: Vector2) -> void:
 	var gear_col := RED if car.gear == -1 else ACCENT
 	_text("VİTES", Vector2(gx, y), 9.5, DIM, _semi)
 	_text_centered(car.get_gear_text(), gx + 24.0 * _sc, y + 40.0 * _sc, 44.0, gear_col, _display)
+
+	if car.pit_limiter_enabled:
+		_text_centered("PİT", pos.x + panel.x * 0.5, y, 10.0, YELLOW, _semi)
 
 	var bar := Rect2(x, pos.y + 72.0 * _sc, panel.x - 36.0 * _sc, 9.0 * _sc)
 	var rpm_ratio := clampf(car.rpm / maxf(car.redline_rpm, 1.0), 0.0, 1.0)
@@ -489,10 +339,11 @@ func _draw_compact_cluster(pos: Vector2, panel: Vector2) -> void:
 	_text_right("%d rpm" % int(car.rpm), Vector2(pos.x + panel.x - 18.0 * _sc, pos.y + panel.y - 12.0 * _sc),
 		10.0, DIM, _num)
 	_text("TUR %02d" % int(main.current_lap), Vector2(x, pos.y + panel.y - 12.0 * _sc), 10.0, DIM, _semi)
-	if car.abs_active:
-		_text_centered("ABS", pos.x + panel.x * 0.5, pos.y + panel.y - 12.0 * _sc, 10.0, CYAN, _semi)
-	elif car.pit_limiter_enabled:
-		_text_right("PİT", Vector2(pos.x + panel.x - 18.0 * _sc, y), 10.0, YELLOW, _semi)
+
+	var chip_y := pos.y + panel.y - 28.0 * _sc
+	var chip_x := pos.x + panel.x * 0.5 - 40.0 * _sc
+	chip_x = _chip("TC", chip_x, chip_y, car.tc_enabled, YELLOW if car.tc_active else GREEN, car.tc_active)
+	_chip("ABS", chip_x + 5.0 * _sc, chip_y, car.abs_enabled, CYAN, car.abs_active)
 
 
 # ---------------------------------------------------------------------------
@@ -635,17 +486,12 @@ func _draw_pit_banner(w: float, _h: float) -> void:
 	if not (main.in_pit_lane or main.pit_awaiting_choice or main.pit_service_active):
 		return
 
-	var touch_active := TouchInput.enabled
-	var settings := get_node_or_null("/root/Settings")
-	if settings:
-		touch_active = touch_active or settings.is_touch_enabled()
-
 	var m := 22.0 * _sc
 	var panel_w := minf(478.0 * _sc, w - 2.0 * m)
 	var panel_h := 164.0 * _sc
 	var panel := Vector2(panel_w, panel_h)
-	var top_y := maxf(74.0, 74.0 * _sc) if touch_active else 22.0 * _sc
-	if _compact and w < (330.0 + 176.0 + 478.0 + 80.0) * _sc:
+	var top_y := maxf(74.0, 74.0 * _sc)
+	if w < (330.0 + 176.0 + 478.0 + 80.0) * _sc:
 		top_y = maxf(top_y, 192.0 * _sc)
 	var pos := Vector2(w * 0.5 - panel.x * 0.5, top_y)
 
@@ -703,7 +549,7 @@ func _draw_pit_banner(w: float, _h: float) -> void:
 		draw_arc(ring_center, 8.5 * _sc, 0.0, TAU, 20, col, 2.2 * _sc, true)
 		_text_centered(COMPOUND_SHORTS[i], ring_center.x, card_y + 24.0 * _sc, 10.5, col, _semi)
 
-		_text("[%d] %s" % [i + 1, COMPOUND_NAMES[i]],
+		_text(COMPOUND_NAMES[i],
 			Vector2(card_x + 30.0 * _sc, card_y + 24.0 * _sc), 10.5, TEXT if is_sel else DIM, _semi)
 
 		if is_mounted:
@@ -732,14 +578,12 @@ func _draw_pit_banner(w: float, _h: float) -> void:
 	var footer_y := pos.y + 126.0 * _sc
 	var footer_h := 26.0 * _sc
 	if main.pit_awaiting_choice:
-		var prompt_text := "HAMUR KARTINA DOKUNARAK SEÇİN" if touch_active else "1 / 2 / 3 SEÇ  ·  ENTER / F ONAYLA"
-		var confirm_text := "SERVİSİ BAŞLAT" if touch_active else "ONAYLA [ENTER]"
-		_text(prompt_text, Vector2(x, footer_y + 17.0 * _sc), 10.0, DIM, _semi)
+		_text("HAMUR KARTINA DOKUNARAK SEÇİN", Vector2(x, footer_y + 17.0 * _sc), 10.0, DIM, _semi)
 		var btn_w := 134.0 * _sc
 		_pit_confirm_rect = Rect2(right_x - btn_w, footer_y, btn_w, footer_h)
 		draw_rect(_pit_confirm_rect, ACCENT)
 		draw_rect(_pit_confirm_rect, Color(1.0, 0.72, 0.45), false, 1.2)
-		_text_centered(confirm_text, _pit_confirm_rect.position.x + btn_w * 0.5,
+		_text_centered("SERVİSİ BAŞLAT", _pit_confirm_rect.position.x + btn_w * 0.5,
 			footer_y + 17.0 * _sc, 10.5, Color.WHITE, _semi)
 	elif main.pit_service_active:
 		var progress := clampf(main.pit_service_progress / maxf(main.pit_service_total, 0.01), 0.0, 1.0)
@@ -793,71 +637,6 @@ func _draw_messages(w: float, h: float) -> void:
 
 	if car.is_airborne and car.speed_ms > 8.0 and main.race_active and main.camera_mode != 2:
 		_text_centered("HAVALANDI", cx, h * 0.35, 14.0, YELLOW, _semi)
-
-
-func _draw_help(w: float, h: float) -> void:
-	var a := clampf((20.0 - _time) / 4.0, 0.0, 1.0)
-	if a <= 0.0 or get_tree().paused:
-		return
-	var text := "W/S GAZ-FREN   A/D DİREKSİYON   G GERİ VİTES (R)   SPACE EL FRENİ   1/2/3 PİT LASTİK   T TC   B ABS   C KAMERA   F3 TELEMETRİ   R SIFIRLA   ESC DURAKLAT"
-	var tw := _width(text, 10.0, _body)
-	var x := w * 0.5 - tw * 0.5
-	var y := h - 18.0 * _sc
-	draw_rect(Rect2(x - 12.0 * _sc, y - 14.0 * _sc, tw + 24.0 * _sc, 22.0 * _sc), Color(0.01, 0.015, 0.022, 0.5 * a))
-	_text(text, Vector2(x, y), 10.0, Color(DIM, a))
-
-
-# ---------------------------------------------------------------------------
-# Telemetry
-# ---------------------------------------------------------------------------
-func _draw_telemetry(pos: Vector2, panel: Vector2) -> void:
-	_panel(pos, panel, CYAN)
-	var x := pos.x + 16.0 * _sc
-	var y := pos.y + 20.0 * _sc
-	var c := _current_compound()
-	_text("TELEMETRİ  ·  F3", Vector2(x, y), 11.0, CYAN, _semi)
-	_text_right("LASTİK: [%s] %s" % [COMPOUND_SHORTS[c], COMPOUND_NAMES[c]],
-		Vector2(pos.x + panel.x - 16.0 * _sc, y), 10.0, COMPOUND_COLORS[c], _semi)
-	y += 22.0 * _sc
-	var tel: Dictionary = car.get_telemetry()
-	_text("HIZ %3d km/h   VİTES %s   RPM %4d" % [int(car.speed_kmh), car.get_gear_text(), int(car.rpm)], Vector2(x, y), 9.5, TEXT)
-	y += 15.0 * _sc
-	_text("AERO %5.1f kN   DRAG %5.1f kN" % [float(tel["downforce"]) / 1000.0, float(tel["drag"]) / 1000.0], Vector2(x, y), 9.5, TEXT)
-	y += 15.0 * _sc
-	_text("YAN %5.2f g     BOY %5.2f g" % [absf(float(tel["lat_accel"])), float(tel["long_accel"])], Vector2(x, y), 9.5, TEXT)
-	y += 20.0 * _sc
-	_text("TEKER      YÜK     SLIP    KAYMA", Vector2(x, y), 9.0, DIM, _semi)
-	draw_line(Vector2(x, y + 5.0 * _sc), Vector2(pos.x + panel.x - 14.0 * _sc, y + 5.0 * _sc), Color(1, 1, 1, 0.1), 1.0)
-	y += 15.0 * _sc
-	var labels := ["FL", "FR", "RL", "RR"]
-	var wheel_data: Array = tel["wheels"]
-	for i in 4:
-		var wd: Dictionary = wheel_data[i]
-		var col := TEXT if bool(wd["contact"]) else RED
-		var surf_name := String(wd["surface"])
-		var surf := "ASFALT"
-		match surf_name:
-			"asphalt":
-				surf = "ASFALT"
-			"escape_asphalt":
-				surf = "KAÇIŞ"
-			"kerb":
-				surf = "KERB"
-			"air":
-				surf = "HAVA"
-			_:
-				surf = "ÇAKIL"
-		_text("%s  %04d N  %+5.2f  %5.2f  %s" % [
-			labels[i], int(float(wd["load"])), float(wd["slip_ratio"]),
-			float(wd["slip_angle"]), surf], Vector2(x, y), 9.0, col)
-		y += 14.0 * _sc
-	y += 4.0 * _sc
-	_text("TC %s   ABS %s   VİTES %s   %s" % [
-		"AKTİF" if car.tc_active else ("HAZIR" if car.tc_enabled else "KAPALI"),
-		"AKTİF" if car.abs_active else ("HAZIR" if car.abs_enabled else "KAPALI"),
-		"GERİ (R)" if car.gear == -1 else "OTOMATİK",
-		"HAVA" if car.is_airborne else "TEMAS"],
-		Vector2(x, y + 4.0 * _sc), 9.0, DIM)
 
 
 # ---------------------------------------------------------------------------

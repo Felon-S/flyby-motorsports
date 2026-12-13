@@ -90,6 +90,7 @@ var _shot_done := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().set_quit_on_go_back(false)
 	_car.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_skid.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_environment()
@@ -102,6 +103,10 @@ func _ready() -> void:
 		_car_select.visible = false
 		$MenuLayer.add_child(_car_select)
 		$MenuLayer.move_child(_car_select, 1)
+
+	var settings := get_node_or_null("/root/Settings")
+	if settings and "selected_car_id" in settings:
+		_apply_car_config(String(settings.selected_car_id))
 
 	_car.place_at(_track.get_spawn_transform())
 	_track_index = _track.closest_index(_car.global_position, 0)
@@ -117,6 +122,8 @@ func _ready() -> void:
 		_car_select.back_requested.connect(_enter_menu)
 		_car_select.orbit_dragged.connect(_chase.add_orbit_yaw)
 		_car_select.car_confirmed.connect(_on_car_confirmed)
+		if _car_select.has_signal("car_previewed"):
+			_car_select.car_previewed.connect(_on_car_previewed)
 	_pause.resume_requested.connect(_resume)
 	_pause.restart_requested.connect(_restart)
 	_pause.menu_requested.connect(_to_menu)
@@ -125,10 +132,11 @@ func _ready() -> void:
 	_touch.reset_requested.connect(_touch_respawn)
 	if _touch.has_signal("reverse_requested"):
 		_touch.reverse_requested.connect(_toggle_reverse)
+	if _touch.has_signal("tc_requested"):
+		_touch.tc_requested.connect(_toggle_tc)
+	if _touch.has_signal("abs_requested"):
+		_touch.abs_requested.connect(_toggle_abs)
 
-	var settings := get_node_or_null("/root/Settings")
-	if _has_argument("--touch") and settings:
-		settings.touch_mode = 1
 	if settings:
 		settings.apply_quality()
 
@@ -253,6 +261,9 @@ func _enter_menu() -> void:
 	go_flash = 0.0
 	wrong_way = false
 	lap_invalid = false
+	var settings := get_node_or_null("/root/Settings")
+	if settings and "selected_car_id" in settings:
+		_apply_car_config(String(settings.selected_car_id))
 	_car.controls_locked = true
 	_car.pit_limiter_enabled = false
 	_car.place_at(_track.get_spawn_transform())
@@ -313,7 +324,25 @@ func _enter_car_select() -> void:
 	_apply_starting_compound()
 
 
-func _on_car_confirmed(_car_id: String = "") -> void:
+func _apply_car_config(car_id: String) -> void:
+	if car_id.is_empty():
+		return
+	if is_instance_valid(_car) and _car.has_method("apply_car_config"):
+		_car.apply_car_config(car_id)
+
+
+func _on_car_previewed(car_id: String) -> void:
+	_apply_car_config(car_id)
+
+
+func _on_car_confirmed(car_id: String = "") -> void:
+	var resolved_id := car_id
+	var settings := get_node_or_null("/root/Settings")
+	if resolved_id.is_empty() and settings and "selected_car_id" in settings:
+		resolved_id = String(settings.selected_car_id)
+	_apply_car_config(resolved_id)
+	if settings and "selected_car_id" in settings and not resolved_id.is_empty():
+		settings.selected_car_id = resolved_id
 	if is_instance_valid(_car_select):
 		if _car_select.has_method("hide_selector"):
 			_car_select.hide_selector()
@@ -465,6 +494,24 @@ func _toggle_reverse() -> void:
 		_touch.queue_redraw()
 
 
+func _toggle_tc() -> void:
+	if get_tree().paused or not race_active:
+		return
+	_car.tc_enabled = not _car.tc_enabled
+	_flash_message("TC: %s" % ("AÇIK" if _car.tc_enabled else "KAPALI"), 1.3)
+	if _touch:
+		_touch.queue_redraw()
+
+
+func _toggle_abs() -> void:
+	if get_tree().paused or not race_active:
+		return
+	_car.abs_enabled = not _car.abs_enabled
+	_flash_message("ABS: %s" % ("AÇIK" if _car.abs_enabled else "KAPALI"), 1.3)
+	if _touch:
+		_touch.queue_redraw()
+
+
 func _touch_respawn() -> void:
 	if get_tree().paused:
 		return
@@ -478,7 +525,25 @@ func _touch_enabled() -> bool:
 	var settings := get_node_or_null("/root/Settings")
 	if settings:
 		return settings.is_touch_enabled()
-	return DisplayServer.is_touchscreen_available()
+	return true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_back_request()
+
+
+func _handle_back_request() -> void:
+	if _autotest or _shot_mode:
+		return
+	match _phase:
+		Phase.MENU:
+			if is_instance_valid(_menu) and _menu.has_method("is_settings_open") and _menu.is_settings_open():
+				_menu.close_settings()
+		Phase.CAR_SELECT:
+			_enter_menu()
+		Phase.COUNTDOWN, Phase.RACE:
+			_toggle_pause()
 
 
 # ---------------------------------------------------------------------------
@@ -491,26 +556,11 @@ func _process(delta: float) -> void:
 	elif _shot_mode:
 		_process_shot(delta)
 
-	# Pause/resume must work while the tree is paused, so handle it before the
-	# early-out below.
-	if not _autotest and not _shot_mode and _phase != Phase.MENU and _phase != Phase.CAR_SELECT \
-			and Input.is_action_just_pressed("pause_game"):
-		_toggle_pause()
-		return
-
 	if get_tree().paused:
 		return
 
 	if _phase == Phase.MENU or _phase == Phase.CAR_SELECT:
 		return
-
-	if race_active and Input.is_action_just_pressed("toggle_reverse"):
-		_toggle_reverse()
-	if not _autotest and not _shot_mode and Input.is_action_just_pressed("reset_car"):
-		if _phase == Phase.COUNTDOWN:
-			_restart()
-		elif _phase == Phase.RACE and race_active:
-			_respawn("PİSTE DÖNÜLDÜ")
 
 	if _phase == Phase.COUNTDOWN:
 		countdown_left = maxf(countdown_left - delta, 0.0)
@@ -521,15 +571,6 @@ func _process(delta: float) -> void:
 
 	if not race_active:
 		return
-
-	if Input.is_action_just_pressed("pit_tire_soft"):
-		select_pit_compound(0, in_pit_lane)
-	elif Input.is_action_just_pressed("pit_tire_medium"):
-		select_pit_compound(1, in_pit_lane)
-	elif Input.is_action_just_pressed("pit_tire_hard"):
-		select_pit_compound(2, in_pit_lane)
-	elif Input.is_action_just_pressed("pit_confirm") and pit_awaiting_choice:
-		select_pit_compound(selected_pit_compound, true)
 
 	current_lap_time += delta
 	if go_flash > 0.0:

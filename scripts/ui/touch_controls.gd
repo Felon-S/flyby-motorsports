@@ -7,10 +7,13 @@ signal pause_requested
 signal camera_requested
 signal reset_requested
 signal reverse_requested
+signal tc_requested
+signal abs_requested
 signal auto_requested
 
 const TOP_BUTTON_H := 46.0
-const TOP_BUTTON_W := 108.0
+const TOP_BUTTON_W := 104.0
+const TOP_ASSIST_W := 60.0
 const TOP_PAUSE_W := 58.0
 const PEDAL_W := 108.0
 const PEDAL_H := 300.0
@@ -102,17 +105,22 @@ func reset_inputs() -> void:
 # Layout
 # ---------------------------------------------------------------------------
 func _top_buttons() -> Array[Dictionary]:
-	var total := TOP_PAUSE_W + 3.0 * TOP_BUTTON_W + 3.0 * 8.0
+	var gap := 8.0
+	var total := TOP_PAUSE_W + 3.0 * TOP_BUTTON_W + 2.0 * TOP_ASSIST_W + 5.0 * gap
 	var x := (size.x - total) * 0.5
 	var y := 16.0
 	var items: Array[Dictionary] = []
 	items.append({"rect": Rect2(x, y, TOP_PAUSE_W, TOP_BUTTON_H), "key": "pause", "text": "II"})
-	x += TOP_PAUSE_W + 8.0
+	x += TOP_PAUSE_W + gap
 	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "camera", "text": "KAMERA"})
-	x += TOP_BUTTON_W + 8.0
+	x += TOP_BUTTON_W + gap
 	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "reset", "text": "SIFIRLA"})
-	x += TOP_BUTTON_W + 8.0
+	x += TOP_BUTTON_W + gap
 	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "reverse", "text": "R · GERİ"})
+	x += TOP_BUTTON_W + gap
+	items.append({"rect": Rect2(x, y, TOP_ASSIST_W, TOP_BUTTON_H), "key": "tc", "text": "TC"})
+	x += TOP_ASSIST_W + gap
+	items.append({"rect": Rect2(x, y, TOP_ASSIST_W, TOP_BUTTON_H), "key": "abs", "text": "ABS"})
 	return items
 
 
@@ -266,6 +274,10 @@ func _press_button(key: String) -> void:
 			reset_requested.emit()
 		"reverse":
 			reverse_requested.emit()
+		"tc":
+			tc_requested.emit()
+		"abs":
+			abs_requested.emit()
 		"auto":
 			auto_requested.emit()
 
@@ -318,14 +330,28 @@ func _draw_top_bar() -> void:
 		var rect: Rect2 = item["rect"]
 		var key := String(item["key"])
 		var rev_active := key == "reverse" and is_instance_valid(car) and car.gear == -1
-		var style := _reverse_active_style if rev_active else _pill_style
+		var tc_on := key == "tc" and is_instance_valid(car) and car.tc_enabled
+		var abs_on := key == "abs" and is_instance_valid(car) and car.abs_enabled
+		var tc_intervening := tc_on and car.tc_active
+		var abs_intervening := abs_on and car.abs_active
+		var style := _pill_style
+		if rev_active:
+			style = _reverse_active_style
+		elif tc_intervening or abs_intervening:
+			style = _pill_active_style
 		draw_style_box(style, rect)
 		draw_line(
 			Vector2(rect.position.x + 14.0, rect.position.y + 2.0),
 			Vector2(rect.end.x - 14.0, rect.position.y + 2.0),
-			Color(1.0, 1.0, 1.0, 0.28 if rev_active else 0.10), 1.0, true
+			Color(1.0, 1.0, 1.0, 0.28 if rev_active else (0.22 if (tc_on or abs_on) else 0.10)), 1.0, true
 		)
-		var color := Color.WHITE if rev_active else Color(0.88, 0.93, 0.97)
+		var color := Color(0.88, 0.93, 0.97)
+		if rev_active or tc_intervening or abs_intervening:
+			color = Color.WHITE
+		elif key == "tc":
+			color = FlybyUI.GREEN if tc_on else Color(FlybyUI.DIM, 0.55)
+		elif key == "abs":
+			color = FlybyUI.CYAN if abs_on else Color(FlybyUI.DIM, 0.55)
 		var label := "R · AKTİF" if rev_active else String(item["text"])
 		draw_string(font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 6.0),
 			label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15 if key != "pause" else 19, color)

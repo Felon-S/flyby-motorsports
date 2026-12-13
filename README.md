@@ -1,9 +1,9 @@
 # Flyby Motorsports
 
-Fizik odaklı GT prototip yarış simülasyonu. Godot 4 (GL Compatibility) ile
-geliştirildi; 1:1 ölçekli 5.79 km Monza pisti, 1. viraj (Variante del Rettifilo)
-kaçış yolu ve slalom panoları, 3D araç seçim showroom'u, tam pit yolu ve
-mobil öncelikli dokunmatik kumanda içerir.
+Android için geliştirilmiş, fizik odaklı GT prototip yarış simülasyonu.
+Godot 4 (GL Compatibility) ile geliştirildi; 1:1 ölçekli 5.79 km Monza pisti,
+1. viraj (Variante del Rettifilo) kaçış yolu ve slalom panoları, 5 araçlı
+3D showroom, tam pit yolu ve çok dokunuşlu mobil kumanda içerir.
 
 ![Flyby Motorsports](screenshot.png)
 
@@ -13,91 +13,82 @@ mobil öncelikli dokunmatik kumanda içerir.
   viraj demiri, birleşik kayma (friction-ellipse) lastik modeli, yük duyarlı
   sürtünme, tork eğrisi, 6 ileri tam otomatik şanzıman + **Geri Vites (R)**
   geçişi, kademeli GT fren hidroliği, limitli kaydırmalı diferansiyel, aero
-  yük/sürükleme, ABS ve çekiş kontrolü, ağırlık transferi, lastik aşınması.
+  yük/sürükleme, ABS ve çekiş kontrolü (TC), ağırlık transferi, lastik aşınması.
 - **Pist:** 1:1 Autodromo Nazionale Monza düzeni (5.793 m; Rettifilo, Curva
   Grande, Roggia, Lesmo, Ascari, Parabolica), kapalı merkez çizgisi;
   **Variante del Rettifilo (1. viraj) asfalt kaçış yolu**, yeşil kaçış adası,
   yüksek görünürlüklü sosis kerb'ler, frenleme mesafe tabelaları ve devrilebilir
   **4 FIA köpük slalom ok panosu**.
-- **Araç Seçim Showroom'u:** Ana menüden **PRATİK** seçildiğinde açılan 3D
-  etkileşimli garaj ekranı (sürükleyerek 360° kamera dönüşü, araç sınıfı ve
-  performans çubukları, başlangıç lastik hamuru seçimi).
+- **5 Araçlı 3D Showroom:** Ana menüden **PRATİK** seçildiğinde açılan
+  etkileşimli garaj ekranı (5 açık yarış aracı, anlık canlı 3D araç önizleme,
+  sürükleyerek 360° kamera dönüşü, araç sınıfı ve performans çubukları,
+  başlangıç lastik hamuru seçimi).
 - **Pit yolu ve servis:** Batı/iç tarafta pit yolu, 3 pit box (P1–P3), duvar,
-  otomatik 60 km/s pit limitörü, durunca etkileşimli **Pit Lastik Seçici**
+  otomatik 60 km/s pit limitörü, durunca dokunmatik **Pit Lastik Seçici**
   (`Yumuşak [S]`, `Orta [M]`, `Sert [H]` hamurları; tutuş ve aşınma dengesi),
   3.5 s servis (lastik değişimi/sıfırlama), HUD'da servis ilerlemesi ve pit uyarıları.
 - **Kameralar:** Takipte (chase), kaput ve kokpit. Kokpitte araç modeli
-  gizlenir, HUD'da direksiyon/gösterge paneli çizilir. `C` tuşu veya dokunmatik
-  **KAMERA** düğmesi ile döngü.
-- **Arayüz:** Flyby Motorsports kimliği, ana menü, 3D araç seçim showroom'u,
-  ayarlar paneli (grafik kalitesi, dokunmatik mod, kamera, ses, başlangıç lastiği),
-  yarış HUD'u (tur/zaman, kaçış yollu minimap, takometre, lastik aşınması,
-  telemetri) ve duraklat menüsü. Tüm metinler Türkçe.
-- **Mobil:** Çok dokunuşlu analog direksiyon pedi, analog gaz/fren pedalları,
-  üst eylem çubuğu, yatay ekran, dokunmatik algılama ve kompakt HUD düzeni.
+  gizlenir, HUD'da direksiyon/gösterge paneli çizilir. Üst bardaki **KAMERA**
+  düğmesi ile döngü.
+- **Ses:** Gerçek zamanlı prosedürel motor sentezi (`EngineAudio`,
+  `AudioStreamGenerator`), gaz/devir harmonikleri, vites geçişi, rüzgar/lastik
+  sesi ve duraklatmada otomatik sessize alma.
+- **Mobil Arayüz & Kontroller:** Tamamen dokunmatik Android arayüzü (klavye/gamepad
+  bağımlılığı yok), çok dokunuşlu analog direksiyon pedi, analog gaz/fren pedalları,
+  üst eylem çubuğu (`II`, `KAMERA`, `SIFIRLA`, `R · GERİ`, `TC`, `ABS`),
+  Android geri tuşu desteği (`NOTIFICATION_WM_GO_BACK_REQUEST`), yatay ekran ve
+  kompakt mobil HUD düzeni.
 - **Optimizasyon:** Tek çizimde birleştirilmiş yol/kerb/duvar ağları, MultiMesh
   ağaçlar, kalite profiline göre sahne yoğunluğu, GL Compatibility renderer.
 
-## Kontroller
+## Dokunmatik Kontroller (Android)
 
-| Eylem | Klavye | Oyun kolu | Dokunmatik |
-| --- | --- | --- | --- |
-| Gaz | W / ↑ | Sağ tetik | GAZ pedalı |
-| Fren | S / ↓ | Sol tetik | FREN pedalı |
-| Direksiyon | A / D veya ← / → | Sol çubuk | Direksiyon pedi |
-| El freni | Space | A | — |
-| Geri vites (R) geçişi | G / Q / Tab | X / LB | R · GERİ |
-| TC / ABS | T / B | — | — |
-| Pit lastiği (Yumuşak / Orta / Sert) | 1 / 2 / 3 | D-Pad Sol / Yukarı / Sağ | Pit kartına dokun |
-| Pit lastiği onayla | Enter / F | — | ONAYLA düğmesi |
-| Kamera | C | Back | KAMERA |
-| Piste dön (Sıfırla) | R | Y | SIFIRLA |
-| Telemetri | F3 | — | — |
-| Duraklat | Esc / P | Start | II |
+| Eylem | Dokunmatik Kontrol |
+| --- | --- |
+| Gaz | Sağdaki **GAZ** pedalı (analog sürükleme) |
+| Fren | Sağdaki **FREN** pedalı (analog sürükleme) |
+| Direksiyon | Soldaki **DİREKSİYON** pedi (analog sürükleme) |
+| Geri vites (R) geçişi | Üst bar: **R · GERİ** |
+| Çekiş Kontrolü / ABS | Üst bar: **TC** / **ABS** |
+| Pit lastiği seç ve başlat | Hamur kartına dokun · **SERVİSİ BAŞLAT** |
+| Kamera | Üst bar: **KAMERA** |
+| Piste dön (Sıfırla) | Üst bar: **SIFIRLA** |
+| Duraklat / Geri | Üst bar: **II** veya Android **Geri** tuşu |
 
-## Çalıştırma
+## Test ve Ekran Görüntüsü Modları
 
-Godot 4.4+ (test: 4.8) ile projeyi açın ve `scenes/main.tscn` sahnesini
-çalıştırın. Alternatif olarak:
-
-```powershell
-godot --path . 
-```
-
-### Test ve ekran görüntüsü modları
-
-```powershell
-# Fizik otomatik testi (hız, vites, süspansiyon, lastik, pit)
+```bash
+# Fizik otomatik testi (hız, vites, süspansiyon, lastik)
 godot --headless --path . -- --autotest
 
-# Ekran görüntüleri (res://screenshot.png)
-godot --path . -- --shot            # yarış / takip kamerası
-godot --path . -- --shot --menu     # ana menü
+# Ekran görüntüleri (res://screenshot.png veya --out=<dosya>)
+godot --path . -- --shot              # yarış / takip kamerası
+godot --path . -- --shot --menu       # ana menü
 godot --path . -- --shot --car-select # araç seçim showroom'u
-godot --path . -- --shot --t1       # Monza 1. viraj & kaçış yolu
-godot --path . -- --shot --pit      # pit box
-godot --path . -- --shot --cockpit  # kokpit
-godot --path . -- --shot --touch    # dokunmatik HUD
+godot --path . -- --shot --t1         # Monza 1. viraj & kaçış yolu
+godot --path . -- --shot --pit        # pit box
+godot --path . -- --shot --cockpit    # kokpit
+godot --path . -- --shot --touch      # mobil dokunmatik HUD
 ```
 
 ## Android APK
 
 `export_presets.cfg` içinde hazır bir **Android** ön ayarı var (arm64-v8a,
-imzalı debug APK, `com.flyby.motorsports`). Godot 4.8 dışa aktarma şablonları
-ve Android SDK build-tools kuruluysa tek komut yeterli:
+imzalı debug APK, `com.flyby.motorsports`). Godot 4 dışa aktarma şablonları
+ve Android SDK build-tools kuruluysa:
 
-```powershell
-.\build_apk.ps1            # debug APK -> build\FlybyMotorsports.apk
-.\build_apk.ps1 -Release   # release APK (kendi keystore'unuzu gerekir)
+```bash
+./build_apk.sh                                    # debug APK -> build/FlybyMotorsports.apk
+./build_apk.sh build/FlybyMotorsports.apk --export-release
 ```
 
 Elle:
 
-```powershell
+```bash
 godot --headless --path . --export-debug "Android" build/FlybyMotorsports.apk
 ```
 
-APK'yı cihaza kurmak için: `adb install -r build\FlybyMotorsports.apk`.
+APK'yı cihaza kurmak için: `adb install -r build/FlybyMotorsports.apk`.
 
 ## Proje yapısı
 
@@ -105,10 +96,11 @@ APK'yı cihaza kurmak için: `adb install -r build\FlybyMotorsports.apk`.
 scenes/            main.tscn, car.tscn
 scripts/main.gd    yarış yönetmeni (menü, geri sayım, tur, pit, kayıtlar)
 scripts/track/     Monza pisti ve sahne üretimi
-scripts/vehicle/   araç fiziği ve görsel lastik animasyonu
+scripts/vehicle/   araç fiziği, katalog ve görsel lastik animasyonu
 scripts/camera/    takip/kaput/kokpit kamerası
-scripts/ui/        tema, ana menü, duraklat, HUD, dokunmatik kumanda
-scripts/settings.gd, touch_input.gd   autoload'lar
+scripts/audio/     prosedürel motor sesi sentezleyici
+scripts/ui/        tema, ana menü, araç seçimi, duraklat, mobil HUD, dokunmatik kumanda
+scripts/settings.gd, touch_input.gd, input_setup.gd   autoload'lar
 assets/models/     Meshy araç modeli + CC0 pist kiti
 assets/fonts/      Titillium Web, Rajdhani
 ```

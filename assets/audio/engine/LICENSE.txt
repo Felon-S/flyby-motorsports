@@ -1,0 +1,25 @@
+Engine & Tire Audio Assets — Licensing & Attribution
+====================================================
+
+1. V8 Engine RPM-Layered Loops:
+   - Files:
+     * engine_idle.ogg  (~780 RPM steady idle loop, extracted from IDLE.flac)
+     * engine_low.ogg   (~2315 RPM steady low-load loop, extracted from DJI_02_20240428_090953.flac)
+     * engine_mid.ogg   (~3600 RPM mid-range cruise loop, extracted from DJI_02_20240428_090953.flac)
+     * engine_high.ogg  (~5230 RPM high-rev loop, extracted from DJI_02_20240428_090953.flac)
+   - Title: 2008 BMW M3 E92 S65 Exhaust Sound Recordings (Raw WAV Files)
+   - Author: Nate Lee
+   - Source URL: https://archive.org/details/2008-bmw-m3-e92-s65-exhaust-sound-recordings
+   - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+     https://creativecommons.org/licenses/by/4.0/
+   - Modifications: High-pass filtered (28 Hz), pitch-stabilized, RMS-normalized,
+     phase-aligned equal-power crossfade looped, and encoded to OGG Vorbis (44.1 kHz).
+
+2. Tire Squeal Loop:
+   - File: tire_squeal.ogg
+   - Title: Car Tire Squeal / Skid Loop
+   - Author: audible-edge (Tom Haigh), looped/submitted by qubodup
+   - Source URL: https://opengameart.org/content/car-tire-squeal-skid-loop
+   - License: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+     https://creativecommons.org/licenses/by/3.0/
+   - Modifications: Gain-adjusted and encoded to OGG Vorbis (44.1 kHz).
