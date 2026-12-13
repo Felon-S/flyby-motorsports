@@ -269,7 +269,8 @@ func _draw_input_panel(pos: Vector2, panel: Vector2) -> void:
 	var chip_x := x
 	chip_x = _chip("TC", chip_x, chip_y, car.tc_enabled, YELLOW if car.tc_active else GREEN, car.tc_active)
 	chip_x = _chip("ABS", chip_x + 6.0 * _sc, chip_y, car.abs_enabled, CYAN, car.abs_active)
-	chip_x = _chip("OTO", chip_x + 6.0 * _sc, chip_y, car.auto_shift_state, Color(0.65, 0.78, 1.0), false)
+	var rev_active: bool = car.gear == -1
+	chip_x = _chip("R · GERİ", chip_x + 6.0 * _sc, chip_y, rev_active, RED, rev_active)
 	_chip("PİT" if car.pit_limiter_enabled else "YARIŞ", chip_x + 6.0 * _sc, chip_y,
 		car.pit_limiter_enabled, YELLOW, car.pit_limiter_enabled)
 
@@ -439,13 +440,14 @@ func _draw_tach(pos: Vector2, panel: Vector2) -> void:
 	_text_centered("KM/H", center.x, center.y + 33.0 * _sc, 10.5, DIM, _semi)
 
 	# Lower-right framed Gear Box (clear of tick 8).
+	var gear_col := RED if car.gear == -1 else ACCENT
 	var gear_rect := Rect2(pos.x + panel.x - 84.0 * _sc, pos.y + 178.0 * _sc, 68.0 * _sc, 64.0 * _sc)
 	draw_rect(gear_rect, Color(0.012, 0.018, 0.028, 0.92))
-	draw_rect(gear_rect, Color(ACCENT, 0.50), false, 1.2)
-	draw_rect(Rect2(gear_rect.position, Vector2(gear_rect.size.x, 2.5 * _sc)), ACCENT)
+	draw_rect(gear_rect, Color(gear_col, 0.50), false, 1.2)
+	draw_rect(Rect2(gear_rect.position, Vector2(gear_rect.size.x, 2.5 * _sc)), gear_col)
 	var gcx := gear_rect.position.x + gear_rect.size.x * 0.5
 	_text_centered("VİTES", gcx, gear_rect.position.y + 15.0 * _sc, 8.5, DIM, _semi)
-	_text_centered(car.get_gear_text(), gcx, gear_rect.position.y + 53.0 * _sc, 40.0, ACCENT, _display)
+	_text_centered(car.get_gear_text(), gcx, gear_rect.position.y + 53.0 * _sc, 40.0, gear_col, _display)
 
 	# Bottom AERO / G-FORCE / RPM telemetry footer.
 	var footer_div_y := pos.y + panel.y - 34.0 * _sc
@@ -469,8 +471,9 @@ func _draw_compact_cluster(pos: Vector2, panel: Vector2) -> void:
 	_text("KM/H", Vector2(x + 94.0 * _sc, y + 40.0 * _sc), 10.0, DIM, _semi)
 
 	var gx := pos.x + panel.x - 86.0 * _sc
+	var gear_col := RED if car.gear == -1 else ACCENT
 	_text("VİTES", Vector2(gx, y), 9.5, DIM, _semi)
-	_text_centered(car.get_gear_text(), gx + 24.0 * _sc, y + 40.0 * _sc, 44.0, ACCENT, _display)
+	_text_centered(car.get_gear_text(), gx + 24.0 * _sc, y + 40.0 * _sc, 44.0, gear_col, _display)
 
 	var bar := Rect2(x, pos.y + 72.0 * _sc, panel.x - 36.0 * _sc, 9.0 * _sc)
 	var rpm_ratio := clampf(car.rpm / maxf(car.redline_rpm, 1.0), 0.0, 1.0)
@@ -514,6 +517,13 @@ func _draw_minimap(pos: Vector2, panel: Vector2) -> void:
 			for p in pit:
 				pit_pts.append(offset + (p - _map_bounds.position) * scale)
 			draw_polyline(pit_pts, Color(1.0, 0.42, 0.06, 0.7), 2.0 * _sc, true)
+		if track.has_method("get_escape_minimap_points"):
+			var esc: PackedVector2Array = track.get_escape_minimap_points()
+			if esc.size() > 1:
+				var esc_pts := PackedVector2Array()
+				for p in esc:
+					esc_pts.append(offset + (p - _map_bounds.position) * scale)
+				draw_polyline(esc_pts, Color(0.36, 0.95, 0.48, 0.75), 2.0 * _sc, true)
 
 	var pts := PackedVector2Array()
 	for p in _map_points:
@@ -598,7 +608,8 @@ func _draw_cockpit(w: float, h: float) -> void:
 
 	_text_centered("%d" % int(round(car.speed_kmh)), cx - 42.0 * _sc, h - 120.0 * _sc, 60.0, TEXT, _display)
 	_text_centered("KM/H", cx - 42.0 * _sc, h - 100.0 * _sc, 9.0, DIM, _semi)
-	_text_centered(car.get_gear_text(), cx + 96.0 * _sc, h - 118.0 * _sc, 52.0, ACCENT, _display)
+	var gear_col := RED if car.gear == -1 else ACCENT
+	_text_centered(car.get_gear_text(), cx + 96.0 * _sc, h - 118.0 * _sc, 52.0, gear_col, _display)
 	_text_centered("VİTES", cx + 96.0 * _sc, h - 99.0 * _sc, 8.5, DIM, _semi)
 
 	_text(_fmt(main.current_lap_time), Vector2(cx - 252.0 * _sc, h - 108.0 * _sc), 18.0, TEXT, _num)
@@ -788,7 +799,7 @@ func _draw_help(w: float, h: float) -> void:
 	var a := clampf((20.0 - _time) / 4.0, 0.0, 1.0)
 	if a <= 0.0 or get_tree().paused:
 		return
-	var text := "W/S GAZ-FREN   A/D DİREKSİYON   SPACE EL FRENİ   E/Q VİTES   M OTO   T TC   B ABS   1/2/3 PİT LASTİĞİ   C KAMERA   F3 TELEMETRİ   R PİSTE DÖN   ESC DURAKLAT"
+	var text := "W/S GAZ-FREN   A/D DİREKSİYON   G GERİ VİTES (R)   SPACE EL FRENİ   1/2/3 PİT LASTİK   T TC   B ABS   C KAMERA   F3 TELEMETRİ   R SIFIRLA   ESC DURAKLAT"
 	var tw := _width(text, 10.0, _body)
 	var x := w * 0.5 - tw * 0.5
 	var y := h - 18.0 * _sc
@@ -823,16 +834,28 @@ func _draw_telemetry(pos: Vector2, panel: Vector2) -> void:
 	for i in 4:
 		var wd: Dictionary = wheel_data[i]
 		var col := TEXT if bool(wd["contact"]) else RED
-		var surf := "ASFALT" if String(wd["surface"]) == "asphalt" else ("HAVA" if String(wd["surface"]) == "air" else "ÇAKIL")
+		var surf_name := String(wd["surface"])
+		var surf := "ASFALT"
+		match surf_name:
+			"asphalt":
+				surf = "ASFALT"
+			"escape_asphalt":
+				surf = "KAÇIŞ"
+			"kerb":
+				surf = "KERB"
+			"air":
+				surf = "HAVA"
+			_:
+				surf = "ÇAKIL"
 		_text("%s  %04d N  %+5.2f  %5.2f  %s" % [
 			labels[i], int(float(wd["load"])), float(wd["slip_ratio"]),
 			float(wd["slip_angle"]), surf], Vector2(x, y), 9.0, col)
 		y += 14.0 * _sc
 	y += 4.0 * _sc
-	_text("TC %s   ABS %s   OTO %s   %s" % [
+	_text("TC %s   ABS %s   VİTES %s   %s" % [
 		"AKTİF" if car.tc_active else ("HAZIR" if car.tc_enabled else "KAPALI"),
 		"AKTİF" if car.abs_active else ("HAZIR" if car.abs_enabled else "KAPALI"),
-		"AÇIK" if car.auto_shift_state else "MANUEL",
+		"GERİ (R)" if car.gear == -1 else "OTOMATİK",
 		"HAVA" if car.is_airborne else "TEMAS"],
 		Vector2(x, y + 4.0 * _sc), 9.0, DIM)
 

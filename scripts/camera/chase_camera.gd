@@ -11,6 +11,7 @@ const MODE_COCKPIT := 2
 var target: PrototypeCar
 var camera_mode := MODE_CHASE
 var menu_mode := false
+var car_select_mode := false
 
 var _initialized := false
 var _cam_pos := Vector3.ZERO
@@ -45,23 +46,60 @@ func set_menu_mode(on: bool) -> void:
 		_menu_angle = 0.65
 
 
+func set_car_select_mode(on: bool) -> void:
+	car_select_mode = on
+	_initialized = false
+	_apply_visibility()
+	if on:
+		_menu_angle = -0.75
+
+
+func add_orbit_yaw(delta_rad: float) -> void:
+	_menu_angle += delta_rad
+
+
+func snap_to_target() -> void:
+	_initialized = false
+	_roll = 0.0
+	if not is_instance_valid(target):
+		return
+	if menu_mode:
+		_update_menu(0.0)
+		return
+	if car_select_mode:
+		_update_car_select(0.0)
+		return
+	match camera_mode:
+		MODE_HOOD:
+			_update_hood(0.0)
+		MODE_COCKPIT:
+			_update_cockpit(0.0)
+		_:
+			_update_chase(0.0, target.speed_ms)
+
+
 func _apply_visibility() -> void:
 	if not is_instance_valid(target):
 		return
 	var visual := target.visual
 	if visual:
-		visual.visible = not (camera_mode == MODE_COCKPIT and not menu_mode)
+		visual.visible = not (camera_mode == MODE_COCKPIT and not menu_mode and not car_select_mode)
 
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
+	if get_tree().paused and not menu_mode and not car_select_mode:
+		return
 	_time += delta
 	if menu_mode:
 		_update_menu(delta)
 		return
+	if car_select_mode:
+		_update_car_select(delta)
+		return
 
-	if not get_tree().paused and not menu_mode and Input.is_action_just_pressed("camera_view"):
+	if not get_tree().paused and Input.is_action_just_pressed("camera_view"):
 		cycle_mode()
 		var settings := get_node_or_null("/root/Settings")
 		if settings:
@@ -86,7 +124,24 @@ func _update_menu(delta: float) -> void:
 	_cam_pos = desired
 	_look_target = look
 	look_at_from_position(_cam_pos, _look_target, Vector3.UP)
-	_fov = lerpf(_fov, 46.0, 1.0 - exp(-4.0 * delta))
+	_fov = 46.0 if delta <= 0.0 else lerpf(_fov, 46.0, 1.0 - exp(-4.0 * delta))
+	fov = _fov
+
+
+func _update_car_select(delta: float) -> void:
+	_menu_angle += 0.10 * delta
+	var center := target.global_position
+	var radius := 5.8
+	var height := 1.65
+	var desired := center + Vector3(cos(_menu_angle) * radius, height, sin(_menu_angle) * radius)
+	var to_car := Vector3(center.x - desired.x, 0.0, center.z - desired.z)
+	var fwd := to_car.normalized() if to_car.length_squared() > 0.0001 else Vector3.FORWARD
+	var right_offset := fwd.cross(Vector3.UP).normalized() * 1.15
+	var look := center + Vector3(0.0, 0.42, 0.0) + right_offset
+	_cam_pos = desired
+	_look_target = look
+	look_at_from_position(_cam_pos, _look_target, Vector3.UP)
+	_fov = 42.0 if delta <= 0.0 else lerpf(_fov, 42.0, 1.0 - exp(-5.0 * delta))
 	fov = _fov
 
 
@@ -147,7 +202,7 @@ func _update_chase(delta: float, speed: float) -> void:
 	var target_fov := 68.0 + clampf(speed / 85.0, 0.0, 1.0) * 18.0
 	if target.is_airborne:
 		target_fov += 2.0
-	_fov = lerpf(_fov, target_fov, 1.0 - exp(-4.0 * delta))
+	_fov = target_fov if delta <= 0.0 else lerpf(_fov, target_fov, 1.0 - exp(-4.0 * delta))
 	fov = _fov
 
 
@@ -157,7 +212,8 @@ func _update_hood(delta: float) -> void:
 	var look := xform * Vector3(0.0, 0.52, -14.0)
 	_cam_pos += Vector3(sin(_time * 52.0), cos(_time * 47.0), 0.0) * clampf(target.speed_ms / 100.0, 0.0, 0.01)
 	look_at_from_position(_cam_pos, look, xform.basis.y.normalized())
-	_fov = lerpf(_fov, 76.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 6.0, 1.0 - exp(-8.0 * delta))
+	var target_fov := 76.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 6.0
+	_fov = target_fov if delta <= 0.0 else lerpf(_fov, target_fov, 1.0 - exp(-8.0 * delta))
 	fov = _fov
 
 
@@ -172,5 +228,6 @@ func _update_cockpit(delta: float) -> void:
 	look_at_from_position(eye, look, xform.basis.y.normalized())
 	var roll := clampf(-lateral * 0.010, -0.03, 0.03)
 	rotate_object_local(Vector3(0, 0, 1), roll)
-	_fov = lerpf(_fov, 78.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 7.0, 1.0 - exp(-8.0 * delta))
+	var target_fov := 78.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 7.0
+	_fov = target_fov if delta <= 0.0 else lerpf(_fov, target_fov, 1.0 - exp(-8.0 * delta))
 	fov = _fov

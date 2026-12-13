@@ -8,9 +8,7 @@ const KEY_ACTIONS := {
 	"steer_left": [KEY_A, KEY_LEFT],
 	"steer_right": [KEY_D, KEY_RIGHT],
 	"handbrake": [KEY_SPACE],
-	"shift_up": [KEY_E],
-	"shift_down": [KEY_Q],
-	"toggle_auto": [KEY_M],
+	"toggle_reverse": [KEY_G, KEY_Q, KEY_TAB],
 	"toggle_tc": [KEY_T],
 	"toggle_abs": [KEY_B],
 	"reset_car": [KEY_R],
@@ -25,8 +23,7 @@ const KEY_ACTIONS := {
 
 const PAD_ACTIONS := {
 	"handbrake": [JOY_BUTTON_A],
-	"shift_up": [JOY_BUTTON_RIGHT_SHOULDER],
-	"shift_down": [JOY_BUTTON_LEFT_SHOULDER],
+	"toggle_reverse": [JOY_BUTTON_X, JOY_BUTTON_LEFT_SHOULDER],
 	"reset_car": [JOY_BUTTON_Y],
 	"camera_view": [JOY_BUTTON_BACK],
 	"pause_game": [JOY_BUTTON_START],

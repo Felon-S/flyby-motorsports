@@ -216,7 +216,7 @@ func _build_garage_card() -> PanelContainer:
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(top_spacer)
 
-	var circuit := FlybyUI.text_label("MONZA 5.60 KM · 11 VİRAJ", 12, FlybyUI.DIM, FlybyUI.semibold())
+	var circuit := FlybyUI.text_label("MONZA 5.79 KM · 11 VİRAJ", 12, FlybyUI.DIM, FlybyUI.semibold())
 	top_row.add_child(circuit)
 
 	# Car specs & best lap
@@ -425,11 +425,6 @@ func _build_settings() -> void:
 			Settings.touch_mode = value
 			Settings.save_settings()))
 	box.add_child(_hint("Otomatik, dokunmatik ekranı algılar."))
-
-	box.add_child(_choice_row("VİTES KUTUSU", ["OTOMATİK", "MANUEL"], 0 if Settings.auto_shift else 1,
-		func(value: int) -> void:
-			Settings.auto_shift = value == 0
-			Settings.save_settings()))
 
 	box.add_child(_choice_row("KAMERA", ["TAKİP", "KAPUT", "KOKPİT"], Settings.camera_mode,
 		func(value: int) -> void:

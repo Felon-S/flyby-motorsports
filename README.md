@@ -1,7 +1,8 @@
 # Flyby Motorsports
 
 Fizik odaklı GT prototip yarış simülasyonu. Godot 4 (GL Compatibility) ile
-geliştirildi; Monza esintili 5.6 km'lik prosedürel pist, tam pit yolu ve
+geliştirildi; 1:1 ölçekli 5.79 km Monza pisti, 1. viraj (Variante del Rettifilo)
+kaçış yolu ve slalom panoları, 3D araç seçim showroom'u, tam pit yolu ve
 mobil öncelikli dokunmatik kumanda içerir.
 
 ![Flyby Motorsports](screenshot.png)
@@ -10,13 +11,17 @@ mobil öncelikli dokunmatik kumanda içerir.
 
 - **Araç fiziği:** RigidBody3D gövde + 4 raycast tekerlek, yay/sönümleme ve
   viraj demiri, birleşik kayma (friction-ellipse) lastik modeli, yük duyarlı
-  sürtünme, tork eğrisi, 6 ileri + geri vites, otomatik/manuel vites, limitli
-  kaydırmalı diferansiyel, aero yük/sürükleme, ABS ve çekiş kontrolü, ağırlık
-  transferi, lastik aşınması.
-- **Pist:** Monza düzeni (Rettifilo, Curva Grande, Lesmo, Ascari, Parabolica),
-  2800 örnekli kapalı merkez çizgisi; asfalt, kerb, çakıl tuzakları, duvarlar,
-  tribünler, pit garajları, başlangıç portalı, ışıkları, sponsor panoları,
-  marşal kulübeleri ve aydınlatma kuleleri.
+  sürtünme, tork eğrisi, 6 ileri tam otomatik şanzıman + **Geri Vites (R)**
+  geçişi, kademeli GT fren hidroliği, limitli kaydırmalı diferansiyel, aero
+  yük/sürükleme, ABS ve çekiş kontrolü, ağırlık transferi, lastik aşınması.
+- **Pist:** 1:1 Autodromo Nazionale Monza düzeni (5.793 m; Rettifilo, Curva
+  Grande, Roggia, Lesmo, Ascari, Parabolica), kapalı merkez çizgisi;
+  **Variante del Rettifilo (1. viraj) asfalt kaçış yolu**, yeşil kaçış adası,
+  yüksek görünürlüklü sosis kerb'ler, frenleme mesafe tabelaları ve devrilebilir
+  **4 FIA köpük slalom ok panosu**.
+- **Araç Seçim Showroom'u:** Ana menüden **PRATİK** seçildiğinde açılan 3D
+  etkileşimli garaj ekranı (sürükleyerek 360° kamera dönüşü, araç sınıfı ve
+  performans çubukları, başlangıç lastik hamuru seçimi).
 - **Pit yolu ve servis:** Batı/iç tarafta pit yolu, 3 pit box (P1–P3), duvar,
   otomatik 60 km/s pit limitörü, durunca etkileşimli **Pit Lastik Seçici**
   (`Yumuşak [S]`, `Orta [M]`, `Sert [H]` hamurları; tutuş ve aşınma dengesi),
@@ -24,10 +29,10 @@ mobil öncelikli dokunmatik kumanda içerir.
 - **Kameralar:** Takipte (chase), kaput ve kokpit. Kokpitte araç modeli
   gizlenir, HUD'da direksiyon/gösterge paneli çizilir. `C` tuşu veya dokunmatik
   **KAMERA** düğmesi ile döngü.
-- **Arayüz:** Flyby Motorsports kimliği, ana menü (yalnızca Pratik şimdilik),
-  ayarlar paneli (grafik kalitesi, dokunmatik mod, vites, kamera, ses), yarış
-  HUD'u (tur/zaman, minimap, takometre, lastik aşınması, telemetri) ve duraklat
-  menüsü. Tüm metinler Türkçe.
+- **Arayüz:** Flyby Motorsports kimliği, ana menü, 3D araç seçim showroom'u,
+  ayarlar paneli (grafik kalitesi, dokunmatik mod, kamera, ses, başlangıç lastiği),
+  yarış HUD'u (tur/zaman, kaçış yollu minimap, takometre, lastik aşınması,
+  telemetri) ve duraklat menüsü. Tüm metinler Türkçe.
 - **Mobil:** Çok dokunuşlu analog direksiyon pedi, analog gaz/fren pedalları,
   üst eylem çubuğu, yatay ekran, dokunmatik algılama ve kompakt HUD düzeni.
 - **Optimizasyon:** Tek çizimde birleştirilmiş yol/kerb/duvar ağları, MultiMesh
@@ -41,13 +46,12 @@ mobil öncelikli dokunmatik kumanda içerir.
 | Fren | S / ↓ | Sol tetik | FREN pedalı |
 | Direksiyon | A / D veya ← / → | Sol çubuk | Direksiyon pedi |
 | El freni | Space | A | — |
-| Vites yükselt / düşür | E / Q | RB / LB | — |
-| Otomatik vites | M | — | OTO |
+| Geri vites (R) geçişi | G / Q / Tab | X / LB | R · GERİ |
 | TC / ABS | T / B | — | — |
 | Pit lastiği (Yumuşak / Orta / Sert) | 1 / 2 / 3 | D-Pad Sol / Yukarı / Sağ | Pit kartına dokun |
 | Pit lastiği onayla | Enter / F | — | ONAYLA düğmesi |
 | Kamera | C | Back | KAMERA |
-| Piste dön | R | Y | SIFIRLA |
+| Piste dön (Sıfırla) | R | Y | SIFIRLA |
 | Telemetri | F3 | — | — |
 | Duraklat | Esc / P | Start | II |
 
@@ -69,6 +73,8 @@ godot --headless --path . -- --autotest
 # Ekran görüntüleri (res://screenshot.png)
 godot --path . -- --shot            # yarış / takip kamerası
 godot --path . -- --shot --menu     # ana menü
+godot --path . -- --shot --car-select # araç seçim showroom'u
+godot --path . -- --shot --t1       # Monza 1. viraj & kaçış yolu
 godot --path . -- --shot --pit      # pit box
 godot --path . -- --shot --cockpit  # kokpit
 godot --path . -- --shot --touch    # dokunmatik HUD

@@ -5,7 +5,7 @@ extends Node3D
 ## Uses the "Midnight Velocity" Meshy model, exported as a body mesh plus one
 ## complete wheel mesh (mirrored for the other side). The wheel meshes are
 ## recentred on their hub, so the physics wheel rigs can spin and steer them
-## directly. Brake light strips sit just outside the rear fascia.
+## directly.
 
 const CAR_SCENE: PackedScene = preload("res://assets/models/car_visual.glb")
 const BODY_LIFT := 0.03
@@ -19,13 +19,10 @@ const TRACK_WIDTH := 1.86
 const ARCH_OFFSETS := [-0.017, 0.057, 0.004, 0.014]
 
 var _wheel_rigs: Array[Node3D] = []
-var _brake_light: StandardMaterial3D
-var _reverse_light: StandardMaterial3D
 
 
 func _ready() -> void:
 	_build_model()
-	_build_lights()
 
 
 func get_wheel_rigs() -> Array[Node3D]:
@@ -38,14 +35,12 @@ func get_arch_offset(index: int) -> float:
 	return ARCH_OFFSETS[index]
 
 
-func set_brake_lights(on: bool) -> void:
-	if _brake_light:
-		_brake_light.emission_energy_multiplier = 4.5 if on else 0.7
+func set_brake_lights(_on: bool) -> void:
+	pass
 
 
-func set_reverse_light(on: bool) -> void:
-	if _reverse_light:
-		_reverse_light.emission_energy_multiplier = 2.6 if on else 0.0
+func set_reverse_light(_on: bool) -> void:
+	pass
 
 
 func _build_model() -> void:
@@ -99,37 +94,3 @@ func _build_model() -> void:
 			-0.22,
 			(1.38 if rear else -1.38) + ARCH_OFFSETS[i]
 		)
-
-
-func _build_lights() -> void:
-	_brake_light = _emissive(Color(1.0, 0.025, 0.01), 0.7)
-	_reverse_light = _emissive(Color(0.85, 0.92, 1.0), 0.0)
-	for side in [-0.54, 0.54]:
-		var strip := MeshInstance3D.new()
-		strip.name = "BrakeLight"
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.34, 0.05, 0.02)
-		strip.mesh = mesh
-		strip.position = Vector3(side, 0.275 + BODY_LIFT, 2.292)
-		strip.material_override = _brake_light
-		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(strip)
-	var reverse := MeshInstance3D.new()
-	reverse.name = "ReverseLight"
-	var rmesh := BoxMesh.new()
-	rmesh.size = Vector3(0.20, 0.04, 0.02)
-	reverse.mesh = rmesh
-	reverse.position = Vector3(0.0, 0.055 + BODY_LIFT, 2.292)
-	reverse.material_override = _reverse_light
-	reverse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(reverse)
-
-
-func _emissive(color: Color, energy: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.emission_enabled = true
-	m.emission = color
-	m.emission_energy_multiplier = energy
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return m

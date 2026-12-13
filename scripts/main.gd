@@ -4,9 +4,9 @@ extends Node3D
 ## HUD, touch controls, skid marks and engine audio.
 ##
 ## Optional command-line modes:
-##   --autotest          drive a scripted test and print a physics report
-##   --shot              save a screenshot to res://screenshot.png and quit
-##   --menu --pit --cockpit   extra screenshot angles
+##   --autotest                 drive a scripted test and print a physics report
+##   --shot                     save a screenshot to res://screenshot.png and quit
+##   --menu --car-select --pit --t1 --cockpit   extra screenshot angles
 
 const RECORDS_PATH := "user://flyby_records.cfg"
 const COUNTDOWN_TIME := 3.0
@@ -14,7 +14,7 @@ const MIN_LAP_TIME := 8.0
 const PIT_SERVICE_TIME := 3.5
 const PIT_SPEED_LIMIT := 60.0
 
-enum Phase { MENU, COUNTDOWN, RACE }
+enum Phase { MENU, CAR_SELECT, COUNTDOWN, RACE }
 
 @onready var _track: RaceTrack = $Track
 @onready var _car: PrototypeCar = $Car
@@ -25,6 +25,7 @@ enum Phase { MENU, COUNTDOWN, RACE }
 @onready var _menu: MainMenu = $MenuLayer/MenuRoot
 @onready var _pause: PauseMenu = $MenuLayer/PauseRoot
 @onready var _touch: TouchControls = $TouchLayer/TouchRoot
+var _car_select: Control
 
 # State consumed by the HUD.
 var current_lap := 1
@@ -66,7 +67,9 @@ var _pit_serviced_box := -99
 var _autotest := false
 var _shot_mode := false
 var _shot_menu := false
+var _shot_car_select := false
 var _shot_pit := false
+var _shot_t1 := false
 var _shot_cockpit := false
 var _shot_delay := 1.4
 var _test_time := 0.0
@@ -87,8 +90,18 @@ var _shot_done := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_car.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_skid.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_environment()
 	_load_records()
+
+	var cs_script := load("res://scripts/ui/car_select_menu.gd")
+	if cs_script:
+		_car_select = cs_script.new()
+		_car_select.name = "CarSelectRoot"
+		_car_select.visible = false
+		$MenuLayer.add_child(_car_select)
+		$MenuLayer.move_child(_car_select, 1)
 
 	_car.place_at(_track.get_spawn_transform())
 	_track_index = _track.closest_index(_car.global_position, 0)
@@ -98,15 +111,20 @@ func _ready() -> void:
 	_hud.setup(self, _track, _car)
 	_touch.car = _car
 
-	_menu.practice_requested.connect(_start_practice)
+	_menu.practice_requested.connect(_enter_car_select)
 	_menu.quit_requested.connect(func() -> void: get_tree().quit())
+	if is_instance_valid(_car_select):
+		_car_select.back_requested.connect(_enter_menu)
+		_car_select.orbit_dragged.connect(_chase.add_orbit_yaw)
+		_car_select.car_confirmed.connect(_on_car_confirmed)
 	_pause.resume_requested.connect(_resume)
 	_pause.restart_requested.connect(_restart)
 	_pause.menu_requested.connect(_to_menu)
 	_touch.pause_requested.connect(_toggle_pause)
 	_touch.camera_requested.connect(_cycle_camera)
 	_touch.reset_requested.connect(_touch_respawn)
-	_touch.auto_requested.connect(_toggle_auto_shift)
+	if _touch.has_signal("reverse_requested"):
+		_touch.reverse_requested.connect(_toggle_reverse)
 
 	var settings := get_node_or_null("/root/Settings")
 	if _has_argument("--touch") and settings:
@@ -121,7 +139,9 @@ func _ready() -> void:
 	_autotest = _has_argument("--autotest")
 	_shot_mode = _has_argument("--shot")
 	_shot_menu = _has_argument("--menu")
+	_shot_car_select = _has_argument("--car-select")
 	_shot_pit = _has_argument("--pit")
+	_shot_t1 = _has_argument("--t1")
 	_shot_cockpit = _has_argument("--cockpit")
 
 	if _autotest:
@@ -130,19 +150,26 @@ func _ready() -> void:
 		_test_start_pos = _car.global_position
 		print("AUTOTEST: başlıyor (hız, vites, süspansiyon ve lastik kontrolü)")
 	elif _shot_mode:
-		_shot_delay = 2.0 if _shot_menu else 1.4
+		_shot_delay = 2.0 if (_shot_menu or _shot_car_select) else 1.4
 		if _shot_menu:
 			_enter_menu()
+		elif _shot_car_select:
+			_enter_car_select()
 		else:
 			_start_session()
 			if _shot_pit:
 				var xform := _track.get_pit_box_transform(1)
 				_car.place_at(xform)
 				_track_index = _track.closest_index(_car.global_position, 0)
+			elif _shot_t1:
+				var idx_t1 := _track.closest_index(Vector3(0.0, 0.0, -705.0), -1)
+				_car.place_at(_track.transform_at_progress(idx_t1, 0.58))
+				_track_index = idx_t1
 			if _shot_cockpit:
 				_chase.set_mode(ChaseCamera.MODE_COCKPIT)
 				camera_mode = _chase.camera_mode
 			_begin_race()
+			_chase.snap_to_target()
 			if _shot_pit:
 				in_pit_lane = true
 				pit_box_index = 1
@@ -231,17 +258,69 @@ func _enter_menu() -> void:
 	_car.place_at(_track.get_spawn_transform())
 	_car.reset_tires()
 	_track_index = _track.closest_index(_car.global_position, 0)
+	_chase.set_car_select_mode(false)
 	_chase.set_menu_mode(true)
 	_chase.set_mode(ChaseCamera.MODE_CHASE)
+	_chase.snap_to_target()
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
 	_hud.visible = false
-	_touch.set_active(false)
+	if is_instance_valid(_touch):
+		if _touch.has_method("reset_inputs"):
+			_touch.reset_inputs()
+		_touch.set_active(false)
 	_pause.close()
+	if is_instance_valid(_car_select):
+		if _car_select.has_method("hide_selector"):
+			_car_select.hide_selector()
+		else:
+			_car_select.visible = false
 	_menu.set_best_lap(best_lap_time)
 	_menu.show_menu()
 	_clear_pit()
 	_apply_starting_compound()
+
+
+func _enter_car_select() -> void:
+	get_tree().paused = false
+	_phase = Phase.CAR_SELECT
+	race_active = false
+	_car.controls_locked = true
+	_car.pit_limiter_enabled = false
+	_car.place_at(_track.get_spawn_transform())
+	_car.reset_tires()
+	_track_index = _track.closest_index(_car.global_position, 0)
+	_chase.set_menu_mode(false)
+	_chase.set_car_select_mode(true)
+	_chase.snap_to_target()
+	_track.set_start_lights(0, false)
+	_start_light_count = 0
+	_hud.visible = false
+	if is_instance_valid(_touch):
+		if _touch.has_method("reset_inputs"):
+			_touch.reset_inputs()
+		_touch.set_active(false)
+	_pause.close()
+	_menu.hide_menu()
+	if is_instance_valid(_car_select):
+		if _car_select.has_method("set_best_lap"):
+			_car_select.set_best_lap(best_lap_time)
+		if _car_select.has_method("show_selector"):
+			_car_select.show_selector()
+		else:
+			_car_select.visible = true
+	_clear_pit()
+	_apply_starting_compound()
+
+
+func _on_car_confirmed(_car_id: String = "") -> void:
+	if is_instance_valid(_car_select):
+		if _car_select.has_method("hide_selector"):
+			_car_select.hide_selector()
+		else:
+			_car_select.visible = false
+	_chase.set_car_select_mode(false)
+	_start_practice()
 
 
 func _start_practice() -> void:
@@ -253,27 +332,39 @@ func _start_session() -> void:
 	get_tree().paused = false
 	_pause.close()
 	_menu.hide_menu()
+	if is_instance_valid(_car_select):
+		if _car_select.has_method("hide_selector"):
+			_car_select.hide_selector()
+		else:
+			_car_select.visible = false
 	_hud.visible = true
-	_touch.set_active(_touch_enabled())
+	if is_instance_valid(_touch):
+		if _touch.has_method("reset_inputs"):
+			_touch.reset_inputs()
+		_touch.set_active(_touch_enabled())
+	_skid.clear()
+	if _track.has_method("reset_dynamic_props"):
+		_track.reset_dynamic_props()
 	_reset_session_state()
+	_clear_pit()
 	_car.controls_locked = true
 	_car.place_at(_track.get_spawn_transform())
 	_car.reset_tires()
 	_car.auto_shift_state = true
 	var settings := get_node_or_null("/root/Settings")
 	if settings:
-		_car.auto_shift_state = bool(settings.auto_shift)
 		settings.apply_quality()
 	_track_index = _track.closest_index(_car.global_position, 0)
 	_chase.set_menu_mode(false)
+	_chase.set_car_select_mode(false)
 	_chase.set_mode(0)
 	if settings:
 		_chase.set_mode(int(settings.camera_mode))
 	camera_mode = _chase.camera_mode
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
-	_clear_pit()
 	_apply_starting_compound()
+	_chase.snap_to_target()
 
 
 func _reset_session_state() -> void:
@@ -335,11 +426,13 @@ func _to_menu() -> void:
 
 
 func _toggle_pause() -> void:
-	if _phase == Phase.MENU or _autotest or _shot_mode:
+	if _phase == Phase.MENU or _phase == Phase.CAR_SELECT or _autotest or _shot_mode:
 		return
 	if get_tree().paused:
 		_resume()
 	else:
+		if is_instance_valid(_touch) and _touch.has_method("reset_inputs"):
+			_touch.reset_inputs()
 		get_tree().paused = true
 		_pause.open()
 
@@ -356,21 +449,29 @@ func _cycle_camera() -> void:
 	_flash_message("KAMERA: %s" % ["TAKİP", "KAPUT", "KOKPİT"][camera_mode], 1.2)
 
 
-func _toggle_auto_shift() -> void:
-	_car.auto_shift_state = not _car.auto_shift_state
-	var settings := get_node_or_null("/root/Settings")
-	if settings:
-		settings.auto_shift = _car.auto_shift_state
-		settings.save_settings()
-	_flash_message("OTOMATİK VİTES %s" % ("AÇIK" if _car.auto_shift_state else "KAPALI"), 1.4)
+func _toggle_reverse() -> void:
+	if get_tree().paused or not race_active:
+		return
+	if _car.has_method("toggle_reverse"):
+		var ok: bool = _car.toggle_reverse()
+		if ok:
+			if _car.gear == -1:
+				_flash_message("GERİ VİTES (R) AKTİF", 1.5)
+			else:
+				_flash_message("İLERİ VİTES (D)", 1.5)
+		else:
+			_flash_message("GERİ VİTES İÇİN YAVAŞLAYIN (< 28 KM/S)", 1.8)
 	if _touch:
 		_touch.queue_redraw()
 
 
 func _touch_respawn() -> void:
-	if get_tree().paused or not race_active:
+	if get_tree().paused:
 		return
-	_respawn("PİSTE DÖNÜLDÜ")
+	if _phase == Phase.COUNTDOWN:
+		_restart()
+	elif _phase == Phase.RACE and race_active:
+		_respawn("PİSTE DÖNÜLDÜ")
 
 
 func _touch_enabled() -> bool:
@@ -392,7 +493,7 @@ func _process(delta: float) -> void:
 
 	# Pause/resume must work while the tree is paused, so handle it before the
 	# early-out below.
-	if not _autotest and not _shot_mode and _phase != Phase.MENU \
+	if not _autotest and not _shot_mode and _phase != Phase.MENU and _phase != Phase.CAR_SELECT \
 			and Input.is_action_just_pressed("pause_game"):
 		_toggle_pause()
 		return
@@ -400,13 +501,16 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 
-	if _phase == Phase.MENU:
+	if _phase == Phase.MENU or _phase == Phase.CAR_SELECT:
 		return
 
-	if race_active and Input.is_action_just_pressed("toggle_auto"):
-		_toggle_auto_shift()
-	if not _autotest and not _shot_mode and race_active and Input.is_action_just_pressed("reset_car"):
-		_respawn("PİSTE DÖNÜLDÜ")
+	if race_active and Input.is_action_just_pressed("toggle_reverse"):
+		_toggle_reverse()
+	if not _autotest and not _shot_mode and Input.is_action_just_pressed("reset_car"):
+		if _phase == Phase.COUNTDOWN:
+			_restart()
+		elif _phase == Phase.RACE and race_active:
+			_respawn("PİSTE DÖNÜLDÜ")
 
 	if _phase == Phase.COUNTDOWN:
 		countdown_left = maxf(countdown_left - delta, 0.0)
@@ -500,6 +604,8 @@ func _complete_lap() -> void:
 			record_flash = 2.7
 			_save_records()
 			_menu.set_best_lap(best_lap_time)
+			if is_instance_valid(_car_select) and _car_select.has_method("set_best_lap"):
+				_car_select.set_best_lap(best_lap_time)
 			_flash_message("YENİ TUR REKORU", 2.8)
 		else:
 			_flash_message("TUR TAMAMLANDI", 2.0)
@@ -541,12 +647,21 @@ func _update_vehicle_safety(delta: float) -> void:
 	if in_pit_lane:
 		return
 
-	var on_asphalt := false
+	var on_track := false
+	var on_escape := false
 	for w in _car.wheels:
-		if w.contact and w.surface_name == "asphalt":
-			on_asphalt = true
-			break
-	if not on_asphalt and _car.speed_ms > 1.5:
+		if not w.contact:
+			continue
+		if w.surface_name == "asphalt" or w.surface_name == "kerb":
+			on_track = true
+		elif w.surface_name == "escape_asphalt":
+			on_escape = true
+	if on_escape:
+		_off_track_time = maxf(_off_track_time - delta * 2.0, 0.0)
+		if _car.speed_kmh > 95.0 and not lap_invalid:
+			lap_invalid = true
+			_flash_message("1. VİRAJ ŞİKAN KESİLDİ - TUR GEÇERSİZ", 2.4)
+	elif not on_track and _car.speed_ms > 1.5:
 		_off_track_time += delta
 		if _off_track_time > 1.2:
 			_off_track_time = 0.0
@@ -648,15 +763,22 @@ func select_pit_compound(compound: int, confirm: bool = true) -> void:
 func _respawn(reason: String) -> void:
 	if not is_instance_valid(_car):
 		return
+	if is_instance_valid(_touch) and _touch.has_method("reset_inputs"):
+		_touch.reset_inputs()
+	if is_instance_valid(_skid) and _skid.has_method("stop_active_streaks"):
+		_skid.stop_active_streaks()
+	_clear_pit()
 	var idx := _track.closest_index(_car.global_position, -1)
 	_car.place_at(_track.transform_at_progress(idx, 0.58))
 	_track_index = idx
 	var n := _track.centerline.size()
 	_left_start_area = idx > 20 and idx < n - 20
+	wrong_way = false
+	_wrong_way_time = 0.0
 	_flip_time = 0.0
 	_off_track_time = 0.0
-	_chase.setup(_car)
-	if race_active:
+	_chase.snap_to_target()
+	if race_active and current_lap_time > 1.0:
 		lap_invalid = true
 		_flash_message(reason + " - TUR GEÇERSİZ", 2.2)
 	else:

@@ -15,6 +15,7 @@ var _last_forward := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	var mm := MultiMesh.new()
@@ -42,6 +43,11 @@ func clear() -> void:
 	if multimesh:
 		multimesh.visible_instance_count = 0
 	_count = 0
+	for i in 4:
+		_active[i] = false
+
+
+func stop_active_streaks() -> void:
 	for i in 4:
 		_active[i] = false
 

@@ -6,6 +6,7 @@ extends Control
 signal pause_requested
 signal camera_requested
 signal reset_requested
+signal reverse_requested
 signal auto_requested
 
 const TOP_BUTTON_H := 46.0
@@ -34,6 +35,7 @@ var _mouse_pointer := false
 var _panel_style: StyleBoxFlat
 var _pill_style: StyleBoxFlat
 var _pill_active_style: StyleBoxFlat
+var _reverse_active_style: StyleBoxFlat
 var _rail_style: StyleBoxFlat
 var _pit_pill_style: StyleBoxFlat
 
@@ -56,6 +58,10 @@ func _ready() -> void:
 	_pill_active_style.shadow_color = Color(1.0, 0.356, 0.078, 0.30)
 	_pill_active_style.shadow_size = 8
 
+	_reverse_active_style = _style(Color(0.92, 0.18, 0.14, 0.95), Color(1.0, 0.55, 0.45), 1, 22)
+	_reverse_active_style.shadow_color = Color(0.92, 0.18, 0.14, 0.35)
+	_reverse_active_style.shadow_size = 8
+
 	_rail_style = _style(Color(0.008, 0.014, 0.024, 0.88), Color(0.20, 0.30, 0.40, 0.55), 1, 6)
 	_pit_pill_style = _style(Color(0.14, 0.10, 0.02, 0.88), FlybyUI.YELLOW, 1, 16)
 	set_active(false)
@@ -76,6 +82,11 @@ func set_active(on: bool) -> void:
 	visible = on
 	set_process(on)
 	set_process_input(on)
+	TouchInput.enabled = on
+	reset_inputs()
+
+
+func reset_inputs() -> void:
 	_reset_pointers()
 	_steer = 0.0
 	_steer_target = 0.0
@@ -83,7 +94,6 @@ func set_active(on: bool) -> void:
 	_throttle_target = 0.0
 	_brake = 0.0
 	_brake_target = 0.0
-	TouchInput.enabled = on
 	TouchInput.reset()
 	queue_redraw()
 
@@ -102,7 +112,7 @@ func _top_buttons() -> Array[Dictionary]:
 	x += TOP_BUTTON_W + 8.0
 	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "reset", "text": "SIFIRLA"})
 	x += TOP_BUTTON_W + 8.0
-	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "auto", "text": "OTO"})
+	items.append({"rect": Rect2(x, y, TOP_BUTTON_W, TOP_BUTTON_H), "key": "reverse", "text": "R · GERİ"})
 	return items
 
 
@@ -122,13 +132,31 @@ func _steer_rect() -> Rect2:
 # ---------------------------------------------------------------------------
 # Input
 # ---------------------------------------------------------------------------
+func _to_local_pos(raw_pos: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * raw_pos
+
+
 func _input(event: InputEvent) -> void:
-	if not _active or get_tree().paused:
+	if not _active:
+		return
+	if (event is InputEventMouseButton or event is InputEventMouseMotion) and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if get_tree().paused:
+		if event is InputEventScreenTouch:
+			var paused_touch := event as InputEventScreenTouch
+			if not paused_touch.pressed:
+				_pointer_up(paused_touch.index)
+		elif event is InputEventMouseButton:
+			var paused_button := event as InputEventMouseButton
+			if paused_button.button_index == MOUSE_BUTTON_LEFT and not paused_button.pressed:
+				_mouse_pointer = false
+				_pointer_up(1000)
 		return
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
+		var local_pos := _to_local_pos(touch.position)
 		if touch.pressed:
-			if _pointer_down(touch.index, touch.position):
+			if _pointer_down(touch.index, local_pos):
 				get_viewport().set_input_as_handled()
 		else:
 			if _pointer_up(touch.index):
@@ -136,16 +164,18 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if _pointer_move(drag.index, drag.position):
+		var local_pos := _to_local_pos(drag.position)
+		if _pointer_move(drag.index, local_pos):
 			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		if button.button_index != MOUSE_BUTTON_LEFT:
 			return
+		var local_pos := _to_local_pos(button.position)
 		if button.pressed:
 			_mouse_pointer = true
-			if _pointer_down(1000, button.position):
+			if _pointer_down(1000, local_pos):
 				get_viewport().set_input_as_handled()
 		else:
 			_mouse_pointer = false
@@ -155,7 +185,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _mouse_pointer:
 		var motion := event as InputEventMouseMotion
 		if motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			if _pointer_move(1000, motion.position):
+			var local_pos := _to_local_pos(motion.position)
+			if _pointer_move(1000, local_pos):
 				get_viewport().set_input_as_handled()
 
 
@@ -199,7 +230,8 @@ func _pointer_move(id: int, pos: Vector2) -> bool:
 
 
 func _pointer_up(id: int) -> bool:
-	_button_pointer = -1
+	if id == _button_pointer:
+		_button_pointer = -1
 	var handled := false
 	if id == _steer_pointer:
 		_steer_pointer = -1
@@ -232,6 +264,8 @@ func _press_button(key: String) -> void:
 			camera_requested.emit()
 		"reset":
 			reset_requested.emit()
+		"reverse":
+			reverse_requested.emit()
 		"auto":
 			auto_requested.emit()
 
@@ -283,16 +317,16 @@ func _draw_top_bar() -> void:
 	for item in _top_buttons():
 		var rect: Rect2 = item["rect"]
 		var key := String(item["key"])
-		var active := key == "auto" and is_instance_valid(car) and car.auto_shift_state
-		var style := _pill_active_style if active else _pill_style
+		var rev_active := key == "reverse" and is_instance_valid(car) and car.gear == -1
+		var style := _reverse_active_style if rev_active else _pill_style
 		draw_style_box(style, rect)
 		draw_line(
 			Vector2(rect.position.x + 14.0, rect.position.y + 2.0),
 			Vector2(rect.end.x - 14.0, rect.position.y + 2.0),
-			Color(1.0, 1.0, 1.0, 0.22 if active else 0.10), 1.0, true
+			Color(1.0, 1.0, 1.0, 0.28 if rev_active else 0.10), 1.0, true
 		)
-		var color := Color(0.05, 0.025, 0.01) if active else Color(0.88, 0.93, 0.97)
-		var label := String(item["text"])
+		var color := Color.WHITE if rev_active else Color(0.88, 0.93, 0.97)
+		var label := "R · AKTİF" if rev_active else String(item["text"])
 		draw_string(font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 6.0),
 			label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15 if key != "pause" else 19, color)
 

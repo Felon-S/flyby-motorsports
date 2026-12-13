@@ -47,9 +47,9 @@ extends RigidBody3D
 @export var engine_inertia := 0.22
 
 @export_group("Brakes")
-@export var brake_torque_front := 2400.0
-@export var brake_torque_rear := 1200.0
-@export var handbrake_torque := 1600.0
+@export var brake_torque_front := 1120.0
+@export var brake_torque_rear := 580.0
+@export var handbrake_torque := 1050.0
 
 @export_group("Driver Aids")
 @export var auto_shift := true
@@ -75,6 +75,7 @@ var tire_compound: int = COMPOUND_MEDIUM
 
 # Output state for HUD, camera and audio.
 var gear := 1
+var reverse_engaged := false
 var rpm := 1100.0
 var auto_shift_state := true
 var tc_enabled := true
@@ -134,7 +135,9 @@ class WheelState:
 var _space: PhysicsDirectSpaceState3D
 var _ray_exclude: Array[RID] = []
 var _prev_velocity := Vector3.ZERO
-var _reverse_hold := 0.0
+var _pending_teleport := false
+var _pending_xform := Transform3D.IDENTITY
+var _brake_pressure := 0.0
 var _shift_timer := 0.0
 var _shift_cooldown := 0.0
 var _tc_state := 1.0
@@ -149,6 +152,7 @@ var _wheelbase_half := 0.0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	mass = mass_kg
 	collision_layer = 2
 	collision_mask = 1
@@ -159,12 +163,10 @@ func _ready() -> void:
 	linear_damp = 0.02
 	_space = get_world_3d().direct_space_state
 	_ray_exclude = [get_rid()]
-	auto_shift_state = auto_shift
+	auto_shift = true
+	auto_shift_state = true
 	tc_enabled = traction_control
 	abs_enabled = true
-	var settings_node := get_node_or_null("/root/Settings")
-	if settings_node:
-		auto_shift_state = bool(settings_node.auto_shift)
 	_wheelbase_half = track_width * 0.5
 
 	var rigs: Array[Node3D] = visual.get_wheel_rigs()
@@ -197,10 +199,11 @@ func reset_state() -> void:
 	long_accel = 0.0
 	lat_accel = 0.0
 	gear = 1
+	reverse_engaged = false
 	rpm = idle_rpm
 	_shift_timer = 0.0
 	_shift_cooldown = 0.0
-	_reverse_hold = 0.0
+	_brake_pressure = 0.0
 	_tc_state = 1.0
 	throttle_input = 0.0
 	brake_input = 0.0
@@ -223,9 +226,38 @@ func reset_state() -> void:
 
 
 func place_at(xform: Transform3D) -> void:
+	_pending_teleport = true
+	_pending_xform = xform
+	sleeping = false
 	global_transform = xform
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, xform)
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
 	reset_physics_interpolation()
 	reset_state()
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	if _pending_teleport:
+		state.transform = _pending_xform
+		state.linear_velocity = Vector3.ZERO
+		state.angular_velocity = Vector3.ZERO
+		_pending_teleport = false
+
+
+func set_reverse_engaged(on: bool) -> bool:
+	if on and forward_speed * 3.6 > 28.0:
+		return false
+	reverse_engaged = on
+	gear = -1 if reverse_engaged else 1
+	_shift_timer = 0.12
+	_shift_cooldown = 0.16
+	shift_flash = 0.18
+	return true
+
+
+func toggle_reverse() -> bool:
+	return set_reverse_engaged(not reverse_engaged)
 
 
 func reset_tires() -> void:
@@ -358,29 +390,6 @@ func _read_inputs() -> void:
 				_tc_state = 1.0
 		if Input.is_action_just_pressed("toggle_abs"):
 			abs_enabled = not abs_enabled
-
-		if Input.is_action_just_pressed("shift_up"):
-			_request_shift(1)
-		if Input.is_action_just_pressed("shift_down"):
-			_request_shift(-1)
-
-
-func _request_shift(direction: int) -> void:
-	if _shift_cooldown > 0.0 or controls_locked:
-		return
-	if gear <= 0:
-		return
-	var new_gear := gear + direction
-	if new_gear < 1 or new_gear > GEAR_RATIOS.size():
-		return
-	if direction < 0:
-		var new_rpm := _rpm_for_gear(new_gear)
-		if new_rpm > redline_rpm * 0.97:
-			return
-	gear = new_gear
-	_shift_cooldown = 0.16
-	_shift_timer = 0.12
-	shift_flash = 0.18
 
 
 func _rpm_for_gear(g: int) -> float:
@@ -526,27 +535,14 @@ func _engine_torque_at(engine_rpm: float) -> float:
 
 func _update_engine(delta: float) -> void:
 	var speed_abs := absf(forward_speed)
+	auto_shift_state = true
 
-	# Automatic reverse: hold the brake at a standstill.
-	if not controls_locked and gear > 0 and speed_abs < 0.5 and brake_input > 0.65 and throttle_input < 0.05:
-		_reverse_hold += delta
-		if _reverse_hold > 0.6:
-			gear = -1
-			_shift_timer = 0.0
-			_shift_cooldown = 0.15
-			_reverse_hold = 0.0
+	if reverse_engaged:
+		gear = -1
 	else:
-		_reverse_hold = 0.0
-
-	if gear == -1:
-		if throttle_input > 0.25 and speed_abs < 1.5:
+		if gear <= 0:
 			gear = 1
-			_shift_timer = 0.1
-			_shift_cooldown = 0.15
-		if forward_speed < -13.0:
-			throttle_input = 0.0
-	else:
-		if auto_shift_state and _shift_timer <= 0.0 and _shift_cooldown <= 0.0:
+		if _shift_timer <= 0.0 and _shift_cooldown <= 0.0:
 			if rpm > auto_up_rpm and gear < GEAR_RATIOS.size() and throttle_input > 0.08:
 				gear += 1
 				_shift_timer = 0.13
@@ -560,28 +556,29 @@ func _update_engine(delta: float) -> void:
 					_shift_cooldown = 0.15
 					shift_flash = 0.18
 
+	var throttle := throttle_input
+	if controls_locked:
+		throttle = 0.0
+	var rolling_fwd_in_reverse := reverse_engaged and forward_speed > 0.6
+	if reverse_engaged:
+		if rolling_fwd_in_reverse:
+			throttle = 0.0
+		if forward_speed < -14.0:
+			throttle = 0.0
+
 	var ratio_index := clampi(gear - 1, 0, GEAR_RATIOS.size() - 1)
 	var ratio: float = GEAR_RATIOS[ratio_index] if gear > 0 else REVERSE_RATIO
 	var total_ratio: float = final_drive * ratio * (1.0 if gear > 0 else -1.0)
 	var rpm_from_wheels := _rpm_for_gear(gear)
 
 	var lock := clampf(speed_abs / 7.0, 0.0, 1.0)
-	var slip_rpm := idle_rpm + throttle_input * 3500.0
-	if gear == -1:
-		_rpm_target = maxf(rpm_from_wheels, idle_rpm)
-	else:
-		_rpm_target = lerpf(slip_rpm, maxf(rpm_from_wheels, idle_rpm), lock)
+	var slip_rpm := idle_rpm + throttle * 3500.0
+	_rpm_target = lerpf(slip_rpm, maxf(rpm_from_wheels, idle_rpm), lock)
 	if _shift_timer > 0.0:
 		_rpm_target = maxf(rpm_from_wheels, idle_rpm) * 0.92
 	_rpm_target = clampf(_rpm_target, idle_rpm, redline_rpm + 120.0)
 	rpm = lerpf(rpm, _rpm_target, 1.0 - exp(-8.0 * delta))
 	rpm = clampf(rpm, idle_rpm, redline_rpm + 120.0)
-
-	var throttle := throttle_input
-	if gear == -1:
-		throttle = brake_input if not controls_locked else 0.0
-	if controls_locked:
-		throttle = 0.0
 
 	var torque := _engine_torque_at(rpm) * throttle
 	if rpm > redline_rpm:
@@ -593,10 +590,7 @@ func _update_engine(delta: float) -> void:
 	if throttle < 0.03 and speed_abs > 0.8:
 		engine_brake = lerpf(22.0, 72.0, clampf(rpm / redline_rpm, 0.0, 1.0))
 	var clutch := clampf(speed_abs / 3.0, 0.0, 1.0)
-	if gear != -1:
-		clutch = maxf(clutch, throttle * clampf((rpm - idle_rpm) / 2600.0, 0.0, 1.0) * 0.92)
-	else:
-		clutch = maxf(clutch, brake_input * clampf((rpm - idle_rpm) / 2600.0, 0.0, 1.0) * 0.92)
+	clutch = maxf(clutch, throttle * clampf((rpm - idle_rpm) / 2600.0, 0.0, 1.0) * 0.92)
 
 	# Traction control trims engine torque when the rear tires spin up.
 	if tc_enabled and throttle_input > 0.05 and gear != -1 and speed_abs > 0.5:
@@ -611,8 +605,11 @@ func _update_engine(delta: float) -> void:
 
 	tc_active = _tc_state < 0.9
 	var tc_mult := _tc_state if tc_enabled else 1.0
-	_engine_torque = (torque * tc_mult - engine_brake) * clutch
-	_engine_torque *= drivetrain_efficiency
+	if rolling_fwd_in_reverse:
+		_engine_torque = 0.0
+	else:
+		_engine_torque = (torque * tc_mult - engine_brake) * clutch
+		_engine_torque *= drivetrain_efficiency
 
 	# Differential torque distribution (rear axle).
 	var lsd := 0.0
@@ -622,6 +619,9 @@ func _update_engine(delta: float) -> void:
 
 	for w in wheels:
 		if not w.driven:
+			continue
+		if rolling_fwd_in_reverse:
+			w._drive_torque = 0.0
 			continue
 		var drive := _engine_torque * total_ratio * 0.5
 		if gear != 0:
@@ -640,17 +640,21 @@ func _update_engine(delta: float) -> void:
 func _apply_brakes_to_wheels(delta: float) -> void:
 	var speed_abs := absf(forward_speed)
 	var parked := controls_locked or (speed_abs < 0.7 and throttle_input < 0.02 and brake_input < 0.02)
-	var brake_pedal := brake_input if gear != -1 else 0.0
+	_brake_pressure = lerpf(_brake_pressure, brake_input, 1.0 - exp((-14.0 if brake_input > _brake_pressure else -24.0) * delta))
+	var brake_pedal := _brake_pressure
+	if reverse_engaged and forward_speed > 0.6:
+		brake_pedal = maxf(brake_pedal, 0.35)
 	var any_abs := false
 	for w in wheels:
 		var max_torque := brake_torque_front if w.front else brake_torque_rear
 		var torque := max_torque * brake_pedal
 		if not w.front:
-			if gear != -1 and brake_input < 0.05:
+			if brake_input < 0.05:
 				torque += handbrake_torque * Input.get_action_strength("handbrake")
 			if parked:
 				torque += 320.0
-		if torque > 1.0 and abs_enabled and speed_abs > 3.0 and w.slip_ratio < -0.13:
+		var locking := (w.slip_ratio < -0.13) if forward_speed >= 0.0 else (w.slip_ratio > 0.13)
+		if torque > 1.0 and abs_enabled and speed_abs > 3.0 and locking:
 			w.brake_mod = lerpf(w.brake_mod, 0.22, 1.0 - exp(-28.0 * delta))
 			any_abs = true
 		else:

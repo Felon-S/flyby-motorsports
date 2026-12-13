@@ -1,32 +1,33 @@
 class_name RaceTrack
 extends Node3D
-## Monza-inspired 5.6 km circuit with a full pit lane, garages, grandstands,
-## gravel traps, sponsor boards, floodlights and scenery.
+## 1:1 Autodromo Nazionale Monza (5,793 m) with full pit lane, Variante del
+## Rettifilo (Turn 1-2) paved escape road, 4 FIA polystyrene slalom arrow
+## boards, green FIA runoff island, sausage kerbs, braking markers, and scenery.
 ##
 ## Everything is generated from one closed centerline so lap timing, respawn,
 ## the minimap, pit detection and future AI all share the same data.
 
-# Base layout (metres, before LAYOUT_SCALE). The start line is at (0, 0) and
-# the first straight heads north (-Z). Rettifilo, Curva Grande, Lesmo, Ascari
-# and Parabolica are approximated with Catmull-Rom control points.
+# 1:1 Monza layout (metres, before LAYOUT_SCALE). Start line is at (0, 0) and
+# the main straight heads north (-Z) into Variante del Rettifilo (T1-T2).
 const CONTROL_POINTS_2D := [
-	Vector2(0, 0), Vector2(0, -120), Vector2(0, -380), Vector2(0, -620),
-	Vector2(0, -820),
-	Vector2(14, -870), Vector2(48, -900), Vector2(88, -892), Vector2(120, -858),
-	Vector2(165, -800), Vector2(210, -720), Vector2(245, -630), Vector2(265, -530),
-	Vector2(268, -430),
-	Vector2(300, -370), Vector2(345, -320), Vector2(360, -260), Vector2(345, -205),
-	Vector2(370, -150), Vector2(405, -105), Vector2(410, -50), Vector2(385, 0),
-	Vector2(395, 80), Vector2(405, 160),
-	Vector2(390, 240), Vector2(360, 285), Vector2(385, 330), Vector2(420, 365),
-	Vector2(450, 460), Vector2(480, 570), Vector2(500, 680),
-	Vector2(485, 765), Vector2(430, 835), Vector2(345, 875), Vector2(250, 880),
-	Vector2(160, 850), Vector2(85, 790), Vector2(35, 710), Vector2(10, 620),
-	Vector2(0, 530), Vector2(0, 430),
+	Vector2(0, 0), Vector2(0, -160), Vector2(0, -340), Vector2(0, -520), Vector2(0, -670), Vector2(0, -758),
+	Vector2(2, -776), Vector2(11, -789), Vector2(22, -794), Vector2(27, -807), Vector2(26, -835), Vector2(25, -895),
+	Vector2(36, -1005), Vector2(78, -1130), Vector2(156, -1245), Vector2(265, -1335), Vector2(395, -1400),
+	Vector2(530, -1452), Vector2(650, -1496),
+	Vector2(676, -1507), Vector2(684, -1527), Vector2(703, -1534), Vector2(732, -1533),
+	Vector2(835, -1552), Vector2(945, -1570),
+	Vector2(992, -1570), Vector2(1026, -1545), Vector2(1042, -1495),
+	Vector2(1055, -1400), Vector2(1066, -1300),
+	Vector2(1068, -1255), Vector2(1046, -1218), Vector2(998, -1172),
+	Vector2(885, -1045), Vector2(770, -910), Vector2(668, -775), Vector2(558, -615), Vector2(445, -455), Vector2(348, -320),
+	Vector2(326, -284), Vector2(322, -252), Vector2(294, -226), Vector2(256, -212), Vector2(236, -182), Vector2(232, -125),
+	Vector2(232, 40), Vector2(232, 230), Vector2(232, 430), Vector2(232, 620), Vector2(232, 745),
+	Vector2(226, 792), Vector2(196, 834), Vector2(146, 852), Vector2(92, 838), Vector2(44, 785), Vector2(14, 690), Vector2(2, 575),
+	Vector2(0, 445), Vector2(0, 290), Vector2(0, 145),
 ]
 
-const LAYOUT_SCALE := 1.382
-const HALF_WIDTH := 6.5
+const LAYOUT_SCALE := 0.9780
+const HALF_WIDTH := 5.8
 const RUNOFF_WIDTH := 10.0
 const WALL_THICKNESS := 0.45
 const SAMPLE_SPACING := 2.0
@@ -36,11 +37,19 @@ const UP := Vector3.UP
 const PIT_LANE_OFFSET := 12.0
 const PIT_LANE_HALF := 4.5
 const PIT_WALL_OFFSET := 7.35
-const PIT_Z_ENTRY := 420.0
-const PIT_Z_EXIT := -780.0
+const PIT_Z_ENTRY := 380.0
+const PIT_Z_EXIT := -620.0
+const PIT_WALL_Z_START := 335.0
+const PIT_WALL_Z_END := -585.0
 const PIT_BOX_Z: Array[float] = [-70.0, -150.0, -230.0]
 const PIT_BOX_HALF_Z := 6.0
 const PIT_GARAGE_X := -22.6
+
+# Turn 1 (Variante del Rettifilo) escape zone bounds.
+const T1_ESCAPE_Z_START := -722.0
+const T1_ESCAPE_Z_END := -895.0
+const T1_ESCAPE_MERGE_Z := -892.0
+const T1_ESCAPE_X_LIMIT := 45.0
 
 const RECORD_STAND_SCENE: PackedScene = preload("res://assets/models/kenney/grandstand.glb")
 const GARAGE_SCENE: PackedScene = preload("res://assets/models/kenney/pit_garage.glb")
@@ -60,6 +69,16 @@ var pit_centerline := PackedVector3Array()
 var pit_start_index := 0
 var pit_end_index := 0
 
+var _escape_centerline := PackedVector3Array()
+var _escape_minimap_points := PackedVector2Array()
+var _escape_boards: Array[RigidBody3D] = []
+var _escape_board_transforms: Array[Transform3D] = []
+
+var _t1_wall_gap_start_idx := -1
+var _t1_wall_gap_end_idx := -1
+var _roggia_apron_start_idx := -1
+var _roggia_apron_end_idx := -1
+
 var _asphalt_tex: ImageTexture
 var _grass_tex: ImageTexture
 var _gravel_tex: ImageTexture
@@ -76,12 +95,16 @@ var _start_light_meshes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	_build_centerline()
+	_detect_special_zones()
 	_build_pit_path()
 	_build_materials()
 	_build_road()
 	_build_runoff()
 	_build_kerbs()
 	_build_walls()
+	_build_rettifilo_escape()
+	_build_roggia_escape_apron()
+	_build_braking_markers()
 	_build_pit_lane()
 	_build_paddock()
 	_build_start_line()
@@ -110,10 +133,9 @@ func _build_centerline() -> void:
 	road_normals.resize(n)
 	cumulative_distance.resize(n)
 
+	var elevations := _compute_monza_elevations(n)
 	for i in n:
-		var t := float(i) / float(n)
-		var elevation := 2.6 * (1.0 - cos(TAU * t)) + 0.8 * sin(TAU * 2.0 * t)
-		centerline[i] = Vector3(pts[i].x, elevation, pts[i].y)
+		centerline[i] = Vector3(pts[i].x, elevations[i], pts[i].y)
 
 	track_length = 0.0
 	for i in n:
@@ -126,6 +148,76 @@ func _build_centerline() -> void:
 		cumulative_distance[i] = track_length
 		track_length += centerline[i].distance_to(next)
 	start_index = 0
+
+
+func _compute_monza_elevations(n: int) -> PackedFloat32Array:
+	# Realistic Monza elevation profile: flat along main straight (~0 m),
+	# rising gently ~10.8 m up Curva Grande through Roggia/Lesmo 1, then
+	# descending down Serraglio toward Ascari (~1.8 m) and Parabolica (0 m).
+	var stations: Array[Vector2] = [
+		Vector2(0.000, 0.00),
+		Vector2(0.125, 0.15),
+		Vector2(0.165, 0.50),
+		Vector2(0.245, 5.20),
+		Vector2(0.320, 9.60),
+		Vector2(0.380, 10.65),
+		Vector2(0.435, 9.10),
+		Vector2(0.540, 5.40),
+		Vector2(0.645, 1.80),
+		Vector2(0.770, 0.90),
+		Vector2(0.855, 0.20),
+		Vector2(0.920, 0.00),
+	]
+	var elev := PackedFloat32Array()
+	elev.resize(n)
+	var m := stations.size()
+	for i in n:
+		var t := float(i) / float(n)
+		var val := 0.0
+		for s in m:
+			var t0 := stations[s].x
+			var h0 := stations[s].y
+			var t1 := stations[(s + 1) % m].x
+			var h1 := stations[(s + 1) % m].y
+			var span := t1 - t0
+			var dt := t - t0
+			if s == m - 1:
+				span = (1.0 - t0) + t1
+				if t < t0:
+					dt = (1.0 - t0) + t
+			if dt >= 0.0 and dt <= span:
+				var f := dt / maxf(span, 0.0001)
+				var smooth_f := 0.5 - 0.5 * cos(PI * f)
+				val = lerpf(h0, h1, smooth_f)
+				break
+		elev[i] = val
+
+	# Circular smoothing passes for silky-smooth C2 vertical curvature.
+	for _pass in 24:
+		var next_elev := PackedFloat32Array()
+		next_elev.resize(n)
+		for i in n:
+			next_elev[i] = (elev[(i - 1 + n) % n] + elev[i] * 2.0 + elev[(i + 1) % n]) * 0.25
+		elev = next_elev
+	return elev
+
+
+func _detect_special_zones() -> void:
+	var n := centerline.size()
+	_t1_wall_gap_start_idx = -1
+	_t1_wall_gap_end_idx = -1
+	for i in n:
+		var prev_in := _is_t1_escape_wall_gap((i - 1 + n) % n)
+		var cur_in := _is_t1_escape_wall_gap(i)
+		if cur_in and not prev_in:
+			_t1_wall_gap_start_idx = i
+		elif not cur_in and prev_in:
+			_t1_wall_gap_end_idx = i
+
+	# Locate Roggia (T4) entry curve for the outer escape apron.
+	var roggia_entry := _index_near(Vector3(650.0, 0.0, -1496.0) * LAYOUT_SCALE)
+	_roggia_apron_start_idx = wrapi(roggia_entry - 26, 0, n)
+	_roggia_apron_end_idx = wrapi(roggia_entry + 14, 0, n)
 
 
 func _catmull_rom_closed(points: Array, samples_per_segment: int) -> PackedVector2Array:
@@ -224,6 +316,19 @@ func _index_on_straight(z: float) -> int:
 	for i in centerline.size():
 		if absf(centerline[i].x) < 12.0:
 			var d := absf(centerline[i].z - z)
+			if d < best_d:
+				best_d = d
+				best = i
+	return best
+
+
+func _index_on_t2_exit(z: float) -> int:
+	var best := 0
+	var best_d := 1.0e20
+	for i in centerline.size():
+		var p := centerline[i]
+		if p.x > 12.0 and p.x < 45.0 and p.z < -810.0 and p.z > -950.0:
+			var d := absf(p.z - z)
 			if d < best_d:
 				best_d = d
 				best = i
@@ -354,7 +459,7 @@ func _build_road() -> void:
 	add_child(mi)
 	_add_static_surface("Road", faces, 1.0, "asphalt")
 
-	# White edge lines.
+	# White edge lines (skip left edge across pit entry/exit and T1 escape entrance/merge).
 	var line_st := SurfaceTool.new()
 	line_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in centerline.size():
@@ -397,11 +502,17 @@ func _build_runoff() -> void:
 	var n := centerline.size()
 	for side: float in [-1.0, 1.0]:
 		for i in n:
+			if side < 0.0 and _is_t1_escape_wall_gap(i):
+				continue
 			var j := (i + 1) % n
-			var a := centerline[i] + right_vectors[i] * side * HALF_WIDTH - UP * 0.028
-			var b := centerline[i] + right_vectors[i] * side * (HALF_WIDTH + RUNOFF_WIDTH) - UP * 0.13
-			var c := centerline[j] + right_vectors[j] * side * (HALF_WIDTH + RUNOFF_WIDTH) - UP * 0.13
-			var d := centerline[j] + right_vectors[j] * side * HALF_WIDTH - UP * 0.028
+			var extra_i := _roggia_apron_extra(i) if side > 0.0 else 0.0
+			var extra_j := _roggia_apron_extra(j) if side > 0.0 else 0.0
+			var drop_in := 0.14 if extra_i > 0.0 else 0.028
+			var drop_in_j := 0.14 if extra_j > 0.0 else 0.028
+			var a := centerline[i] + right_vectors[i] * side * HALF_WIDTH - UP * drop_in
+			var b := centerline[i] + right_vectors[i] * side * (HALF_WIDTH + RUNOFF_WIDTH + extra_i) - UP * 0.16
+			var c := centerline[j] + right_vectors[j] * side * (HALF_WIDTH + RUNOFF_WIDTH + extra_j) - UP * 0.16
+			var d := centerline[j] + right_vectors[j] * side * HALF_WIDTH - UP * drop_in_j
 			var v_i := cumulative_distance[i] / 5.0
 			var v_j := cumulative_distance[j] / 5.0
 			if side > 0.0:
@@ -417,7 +528,7 @@ func _build_runoff() -> void:
 	add_child(mi)
 	_add_static_surface("Runoff", faces, 0.42, "grass")
 
-	# Gravel traps on the slower corners.
+	# Gravel traps on the slower corners (skipping T1 escape left zone and Roggia paved apron).
 	var gst := SurfaceTool.new()
 	gst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var gfaces := PackedVector3Array()
@@ -426,6 +537,10 @@ func _build_runoff() -> void:
 			if _radius_at(i) > 165.0:
 				continue
 			if _is_main_straight_index(i):
+				continue
+			if side < 0.0 and _is_t1_escape_wall_gap(i):
+				continue
+			if side > 0.0 and _roggia_apron_extra(i) > 0.0:
 				continue
 			var j := (i + 1) % n
 			var a := centerline[i] + right_vectors[i] * side * (HALF_WIDTH + 0.55) + UP * 0.006
@@ -450,12 +565,13 @@ func _build_runoff() -> void:
 func _build_kerbs() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
 	var n := centerline.size()
 	var has_any := false
 	for i in n:
 		if _radius_at(i) > 280.0:
 			continue
-		if _is_main_straight_index(i):
+		if _is_main_straight_index(i) or _is_t1_escape_wall_gap(i):
 			continue
 		var j := (i + 1) % n
 		var red := (int(cumulative_distance[i] / 4.0) % 2) == 0
@@ -469,16 +585,18 @@ func _build_kerbs() -> void:
 				_add_colored_quad(st, a, b, c, d, color)
 			else:
 				_add_colored_quad(st, a, d, c, b, color)
+			faces.append_array(_quad_faces(a, b, c, d))
 			has_any = true
 	if not has_any:
 		return
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.name = "Kerbs"
+	mi.name = "KerbsMesh"
 	mi.mesh = st.commit()
 	mi.material_override = _kerb_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_add_static_surface("Kerbs", faces, 0.94, "kerb")
 
 
 func _build_walls() -> void:
@@ -489,15 +607,19 @@ func _build_walls() -> void:
 	var wall_height := 0.95
 	for side: float in [-1.0, 1.0]:
 		for i in n:
-			if side < 0.0 and _is_main_straight_index(i):
+			if side < 0.0 and (_is_main_straight_index(i) or _is_t1_escape_wall_gap(i)):
 				continue
 			var j := (i + 1) % n
-			var inner_offset := HALF_WIDTH + RUNOFF_WIDTH
-			var outer_offset := inner_offset + WALL_THICKNESS
-			var bi := centerline[i] + right_vectors[i] * side * inner_offset - UP * 0.15
-			var bj := centerline[j] + right_vectors[j] * side * inner_offset - UP * 0.15
-			var oi := centerline[i] + right_vectors[i] * side * outer_offset - UP * 0.15
-			var oj := centerline[j] + right_vectors[j] * side * outer_offset - UP * 0.15
+			var extra_i := _roggia_apron_extra(i) if side > 0.0 else 0.0
+			var extra_j := _roggia_apron_extra(j) if side > 0.0 else 0.0
+			var inner_offset_i := HALF_WIDTH + RUNOFF_WIDTH + extra_i
+			var inner_offset_j := HALF_WIDTH + RUNOFF_WIDTH + extra_j
+			var outer_offset_i := inner_offset_i + WALL_THICKNESS
+			var outer_offset_j := inner_offset_j + WALL_THICKNESS
+			var bi := centerline[i] + right_vectors[i] * side * inner_offset_i - UP * 0.15
+			var bj := centerline[j] + right_vectors[j] * side * inner_offset_j - UP * 0.15
+			var oi := centerline[i] + right_vectors[i] * side * outer_offset_i - UP * 0.15
+			var oj := centerline[j] + right_vectors[j] * side * outer_offset_j - UP * 0.15
 			var ti := bi + UP * wall_height
 			var tj := bj + UP * wall_height
 			var toi := oi + UP * wall_height
@@ -522,6 +644,748 @@ func _build_walls() -> void:
 	mi.material_override = _wall_material
 	add_child(mi)
 	_add_static_surface("Barriers", faces, 1.0, "wall")
+
+
+# ---------------------------------------------------------------------------
+# Turn 1 (Variante del Rettifilo) Escape Road, Island, Kerbs & Slalom Complex
+# ---------------------------------------------------------------------------
+func _build_rettifilo_escape() -> void:
+	var idx_entry := _index_on_straight(T1_ESCAPE_Z_START)
+	var idx_exit := _index_on_t2_exit(T1_ESCAPE_MERGE_Z)
+	var entry_p := centerline[idx_entry]
+	var exit_p := centerline[idx_exit]
+	var entry_xz := Vector2(entry_p.x, entry_p.z)
+	var exit_xz := Vector2(exit_p.x, exit_p.z)
+	var exit_tan_xz := Vector2(tangents[idx_exit].x, tangents[idx_exit].z).normalized()
+
+	# Build escape road centerline samples (~2m spacing) running straight ahead
+	# from z = -722 along x ~ -1.2 past T1-T2, then curving smoothly right onto
+	# T2 exit straight at z = -892.
+	var slalom_x := -1.2
+	var merge_start_z := -848.0
+	var p_bend := Vector2(slalom_x, merge_start_z)
+	var samples_xz: Array[Vector2] = []
+	var samples_hw: Array[float] = []
+
+	# Straight entry + slalom section (z = -722 down to -848).
+	var straight_steps := 63
+	for k in straight_steps:
+		var f := float(k) / float(straight_steps - 1)
+		var z := lerpf(entry_xz.y, merge_start_z, f)
+		var sx := lerpf(entry_xz.x, slalom_x, smoothstep(0.0, 0.25, f))
+		var hw := lerpf(HALF_WIDTH, 6.0, smoothstep(0.18, 0.35, f))
+		samples_xz.append(Vector2(sx, z))
+		samples_hw.append(hw)
+
+	# Smooth cubic Bezier curve merging flush onto Turn 2 exit straight.
+	var c0 := p_bend
+	var c1 := p_bend + Vector2(0.0, -18.0)
+	var c2 := exit_xz - exit_tan_xz * 18.0
+	var c3 := exit_xz
+	var curve_steps := 26
+	for k in range(1, curve_steps + 1):
+		var u := float(k) / float(curve_steps)
+		var omt := 1.0 - u
+		var pt := (
+			c0 * (omt * omt * omt)
+			+ c1 * (3.0 * omt * omt * u)
+			+ c2 * (3.0 * omt * u * u)
+			+ c3 * (u * u * u)
+		)
+		var hw := lerpf(6.0, HALF_WIDTH, smoothstep(0.35, 1.0, u))
+		samples_xz.append(pt)
+		samples_hw.append(hw)
+
+	var m := samples_xz.size()
+	_escape_centerline.clear()
+	_escape_minimap_points.clear()
+	var esc_rights: Array[Vector3] = []
+	for k in m:
+		var u := float(k) / float(m - 1)
+		var base_y := _t1_zone_y_at_z(samples_xz[k].y, idx_entry, idx_exit)
+		# Tuck 4 mm under main asphalt at entry/exit overlap to prevent any lip
+		# or Z-fighting, rising smoothly to +0.015 m over the runoff zone.
+		var y_off := 0.015
+		if u < 0.16:
+			y_off = -0.004
+		elif u < 0.24:
+			y_off = lerpf(-0.004, 0.015, smoothstep(0.16, 0.24, u))
+		elif u > 0.94:
+			y_off = -0.004
+		elif u > 0.84:
+			y_off = lerpf(0.015, -0.004, smoothstep(0.84, 0.94, u))
+		_escape_centerline.append(Vector3(samples_xz[k].x, base_y + y_off, samples_xz[k].y))
+		if k % 2 == 0 or k == m - 1:
+			_escape_minimap_points.append(samples_xz[k])
+
+	for k in m:
+		var prev_p := _escape_centerline[maxi(0, k - 1)]
+		var next_p := _escape_centerline[mini(m - 1, k + 1)]
+		var fwd := Vector3(next_p.x - prev_p.x, 0.0, next_p.z - prev_p.z).normalized()
+		esc_rights.append(fwd.cross(UP).normalized())
+
+	# 1) Paved Escape Road mesh + collision (surface_grip = 0.96, surface_type = "escape_asphalt").
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var esc_faces := PackedVector3Array()
+	var esc_line_st := SurfaceTool.new()
+	esc_line_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in m - 1:
+		var a := _escape_centerline[k] - esc_rights[k] * samples_hw[k]
+		var b := _escape_centerline[k] + esc_rights[k] * samples_hw[k]
+		var c := _escape_centerline[k + 1] + esc_rights[k + 1] * samples_hw[k + 1]
+		var d := _escape_centerline[k + 1] - esc_rights[k + 1] * samples_hw[k + 1]
+		var v0 := float(k) * 0.35
+		var v1 := float(k + 1) * 0.35
+		_add_quad_uv(st, a, b, c, d, Vector2(0.0, v0), Vector2(2.0, v0), Vector2(2.0, v1), Vector2(0.0, v1))
+		esc_faces.append_array(_quad_faces(a, b, c, d))
+
+		# White edge lines on the escape road once clear of main track entry/exit.
+		if _escape_centerline[k].z < -754.0 and _escape_centerline[k].z > -880.0:
+			for side: float in [-1.0, 1.0]:
+				var la := _escape_centerline[k] + esc_rights[k] * side * (samples_hw[k] - 0.25) + UP * 0.008
+				var lb := _escape_centerline[k] + esc_rights[k] * side * (samples_hw[k] - 0.05) + UP * 0.008
+				var lc := _escape_centerline[k + 1] + esc_rights[k + 1] * side * (samples_hw[k + 1] - 0.05) + UP * 0.008
+				var ld := _escape_centerline[k + 1] + esc_rights[k + 1] * side * (samples_hw[k + 1] - 0.25) + UP * 0.008
+				if side > 0.0:
+					_add_colored_quad(esc_line_st, la, lb, lc, ld, Color(0.86, 0.88, 0.86))
+				else:
+					_add_colored_quad(esc_line_st, la, ld, lc, lb, Color(0.86, 0.88, 0.86))
+
+	var esc_mat := _road_material.duplicate() as StandardMaterial3D
+	esc_mat.albedo_color = Color(0.68, 0.69, 0.72)
+	var esc_mi := MeshInstance3D.new()
+	esc_mi.name = "RettifiloEscapeRoadMesh"
+	esc_mi.mesh = st.commit()
+	esc_mi.material_override = esc_mat
+	esc_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(esc_mi)
+	_add_static_surface("RettifiloEscapeRoad", esc_faces, 0.96, "escape_asphalt")
+
+	esc_line_st.generate_normals()
+	var esc_line_mi := MeshInstance3D.new()
+	esc_line_mi.name = "EscapeRoadLines"
+	esc_line_mi.mesh = esc_line_st.commit()
+	esc_line_mi.material_override = _start_line_material
+	esc_line_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(esc_line_mi)
+
+	# 2) Escape Outer Barrier + Red/White Tire Wall.
+	var wall_start_idx := _t1_wall_gap_start_idx
+	var wall_end_idx := _t1_wall_gap_end_idx
+	if wall_start_idx >= 0 and wall_end_idx >= 0:
+		var inner_off := HALF_WIDTH + RUNOFF_WIDTH
+		var wb_start := centerline[wall_start_idx] - right_vectors[wall_start_idx] * inner_off
+		var wb_end := centerline[wall_end_idx] - right_vectors[wall_end_idx] * inner_off
+		var wb_pts: Array[Vector3] = []
+		var outer_left_x := -16.5
+		var corner_z := -875.0
+		var b_straight_steps := 38
+		for k in b_straight_steps:
+			var f := float(k) / float(b_straight_steps - 1)
+			var z := lerpf(wb_start.z, corner_z, f)
+			var x := lerpf(wb_start.x, outer_left_x, smoothstep(0.0, 0.3, f))
+			var y := lerpf(wb_start.y, wb_end.y, f * 0.85)
+			wb_pts.append(Vector3(x, y, z))
+		var b_curve_steps := 16
+		var bc0 := Vector2(outer_left_x, corner_z)
+		var bc1 := Vector2(outer_left_x, corner_z - 14.0)
+		var bc2 := Vector2(wb_end.x - 14.0, wb_end.z + 2.0)
+		var bc3 := Vector2(wb_end.x, wb_end.z)
+		for k in range(1, b_curve_steps + 1):
+			var u := float(k) / float(b_curve_steps)
+			var omt := 1.0 - u
+			var xz := (
+				bc0 * (omt * omt * omt)
+				+ bc1 * (3.0 * omt * omt * u)
+				+ bc2 * (3.0 * omt * u * u)
+				+ bc3 * (u * u * u)
+			)
+			var y := lerpf(wb_start.y, wb_end.y, 0.85 + u * 0.15)
+			wb_pts.append(Vector3(xz.x, y, xz.y))
+
+		var bst := SurfaceTool.new()
+		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var bfaces := PackedVector3Array()
+		var wall_height := 0.95
+		var wall_dist := 0.0
+		for k in wb_pts.size() - 1:
+			var p0 := wb_pts[k]
+			var p1 := wb_pts[k + 1]
+			var p_prev := wb_pts[maxi(0, k - 1)]
+			var p_next := wb_pts[mini(wb_pts.size() - 1, k + 2)]
+			var n0 := Vector3(p1.x - p_prev.x, 0.0, p1.z - p_prev.z).normalized()
+			var n1 := Vector3(p_next.x - p0.x, 0.0, p_next.z - p0.z).normalized()
+			var out0 := -n0.cross(UP).normalized()
+			var out1 := -n1.cross(UP).normalized()
+			if k == 0:
+				out0 = Vector3(-right_vectors[wall_start_idx].x, 0.0, -right_vectors[wall_start_idx].z).normalized()
+			if k == wb_pts.size() - 2:
+				out1 = Vector3(-right_vectors[wall_end_idx].x, 0.0, -right_vectors[wall_end_idx].z).normalized()
+			var bi := p0 - UP * 0.15
+			var bj := p1 - UP * 0.15
+			var oi := bi + out0 * WALL_THICKNESS
+			var oj := bj + out1 * WALL_THICKNESS
+			var ti := bi + UP * wall_height
+			var tj := bj + UP * wall_height
+			var toi := oi + UP * wall_height
+			var toj := oj + UP * wall_height
+			var red := (int(wall_dist / 6.0) % 2) == 0
+			var col := Color(0.84, 0.06, 0.035) if red else Color(0.90, 0.90, 0.87)
+			_add_colored_quad(bst, bi, bj, tj, ti, col)
+			_add_colored_quad(bst, ti, tj, toj, toi, Color(0.92, 0.92, 0.90))
+			_add_colored_quad(bst, oi, oj, toj, toi, col.darkened(0.25))
+			bfaces.append_array(_quad_faces(bi, ti, tj, bj))
+			bfaces.append_array(_quad_faces(ti, toi, toj, tj))
+			bfaces.append_array(_quad_faces(oi, toi, toj, oj))
+			wall_dist += p0.distance_to(p1)
+
+		bst.generate_normals()
+		var bmi := MeshInstance3D.new()
+		bmi.name = "EscapeOuterBarrierMesh"
+		bmi.mesh = bst.commit()
+		bmi.material_override = _wall_material
+		add_child(bmi)
+		_add_static_surface("EscapeOuterBarrier", bfaces, 1.0, "wall")
+
+		# Red/White tire barrier stacks lining the escape outer corner.
+		_build_escape_tire_wall(wb_pts)
+
+		# 3) Outer-left paved runoff apron filling from escape road left edge out to EscapeOuterBarrier.
+		_build_escape_outer_apron(samples_xz, samples_hw, esc_rights, wb_pts)
+
+	# 4) Green FIA Painted Runoff Island & White Chevron Markings between Escape Road and T1-T2.
+	_build_green_runoff_island(samples_xz, samples_hw, esc_rights)
+
+	# 5) High-visibility Red/White Kerbs & Yellow/Black FIA Sausage Apex Kerbs at T1 & T2.
+	_build_t1_t2_kerbs_and_sausages()
+
+	# 6) 4 FIA Polystyrene Slalom Chicane Boards across the escape road.
+	_build_escape_slalom_boards(slalom_x, entry_p.y, exit_p.y)
+
+
+func _build_escape_tire_wall(wb_pts: Array[Vector3]) -> void:
+	var red_mat := _simple_material(Color(0.84, 0.07, 0.04), 0.05, 0.72)
+	var white_mat := _simple_material(Color(0.90, 0.90, 0.88), 0.05, 0.72)
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.42
+	tire_mesh.bottom_radius = 0.42
+	tire_mesh.height = 0.88
+	tire_mesh.radial_segments = 10
+	var tire_body := StaticBody3D.new()
+	tire_body.name = "EscapeTireWall"
+	tire_body.collision_layer = 1
+	tire_body.collision_mask = 0
+	tire_body.set_meta("surface_grip", 1.0)
+	tire_body.set_meta("surface_type", "wall")
+	add_child(tire_body)
+
+	var count := 0
+	for k in range(28, wb_pts.size() - 2, 1):
+		var p0 := wb_pts[k]
+		var p1 := wb_pts[k + 1]
+		var seg_fwd := Vector3(p1.x - p0.x, 0.0, p1.z - p0.z).normalized()
+		var inward := seg_fwd.cross(UP).normalized()
+		var tp := p0 + inward * 0.52 + UP * 0.44
+		var mi := MeshInstance3D.new()
+		mi.mesh = tire_mesh
+		mi.position = tp
+		mi.material_override = red_mat if (count % 2 == 0) else white_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tire_body.add_child(mi)
+		if count % 2 == 0:
+			var cs := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.44
+			cyl.height = 0.90
+			cs.shape = cyl
+			cs.position = tp
+			tire_body.add_child(cs)
+		count += 1
+
+
+func _build_escape_outer_apron(samples_xz: Array[Vector2], samples_hw: Array[float],
+		esc_rights: Array[Vector3], wb_pts: Array[Vector3]) -> void:
+	# Fill the strip between the escape road's left edge and the escape outer
+	# barrier so there are zero holes anywhere inside the escape barrier.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	var m := _escape_centerline.size()
+	for k in m - 1:
+		var z0 := _escape_centerline[k].z
+		var z1 := _escape_centerline[k + 1].z
+		var esc_left0 := _escape_centerline[k] - esc_rights[k] * samples_hw[k] - UP * 0.015
+		var esc_left1 := _escape_centerline[k + 1] - esc_rights[k + 1] * samples_hw[k + 1] - UP * 0.015
+		var wall0 := _sample_polyline_x_at_z(wb_pts, z0, esc_left0.y)
+		var wall1 := _sample_polyline_x_at_z(wb_pts, z1, esc_left1.y)
+		if wall0.x < esc_left0.x - 0.1 and wall1.x < esc_left1.x - 0.1:
+			_add_quad_uv(st, wall0, esc_left0, esc_left1, wall1,
+				Vector2(0.0, float(k) * 0.3), Vector2(2.0, float(k) * 0.3),
+				Vector2(2.0, float(k + 1) * 0.3), Vector2(0.0, float(k + 1) * 0.3))
+			faces.append_array(_quad_faces(wall0, esc_left0, esc_left1, wall1))
+	if faces.is_empty():
+		return
+	var mat := _road_material.duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(0.26, 0.42, 0.30)
+	var mi := MeshInstance3D.new()
+	mi.name = "EscapeOuterApronMesh"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_add_static_surface("EscapeOuterApron", faces, 0.90, "escape_asphalt")
+
+
+func _sample_polyline_x_at_z(pts: Array[Vector3], z: float, fallback_y: float) -> Vector3:
+	for k in pts.size() - 1:
+		var a := pts[k]
+		var b := pts[k + 1]
+		if (a.z >= z and b.z <= z) or (a.z <= z and b.z >= z):
+			var dz := b.z - a.z
+			var f := 0.0 if absf(dz) < 0.0001 else clampf((z - a.z) / dz, 0.0, 1.0)
+			return a.lerp(b, f) - UP * 0.015
+	return Vector3(-16.5, fallback_y, z)
+
+
+func _build_green_runoff_island(samples_xz: Array[Vector2], samples_hw: Array[float],
+		esc_rights: Array[Vector3]) -> void:
+	# Fill the island between the escape road's right edge and the main track's
+	# left edge across the T1-T2 chicane, plus painted white chevron markings.
+	var island_st := SurfaceTool.new()
+	island_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var island_faces := PackedVector3Array()
+	var chev_st := SurfaceTool.new()
+	chev_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_chev := false
+
+	var m := _escape_centerline.size()
+	var prev_valid := false
+	var prev_esc_r := Vector3.ZERO
+	var prev_trk_l := Vector3.ZERO
+	var chev_accum := 0.0
+
+	for k in m:
+		var esc_r := _escape_centerline[k] + esc_rights[k] * samples_hw[k]
+		# Find matching main-track left edge point at closest z / nearest T1-T2 index.
+		var best_idx := _t1_t2_index_for_escape_point(_escape_centerline[k])
+		if best_idx < 0:
+			prev_valid = false
+			continue
+		var trk_l := centerline[best_idx] - right_vectors[best_idx] * HALF_WIDTH
+		# Only draw where main track left edge is strictly to the right of escape road right edge.
+		if trk_l.x <= esc_r.x + 0.15:
+			prev_valid = false
+			continue
+		# Keep island tucked 5 mm below road edges so there is zero Z-fighting or bump.
+		var cur_esc_r := Vector3(esc_r.x - 0.15, esc_r.y - 0.005, esc_r.z)
+		var cur_trk_l := Vector3(trk_l.x + 0.15, trk_l.y - 0.005, trk_l.z)
+
+		if prev_valid:
+			var v0 := float(k - 1) * 0.4
+			var v1 := float(k) * 0.4
+			_add_quad_uv(island_st, prev_esc_r, prev_trk_l, cur_trk_l, cur_esc_r,
+				Vector2(0.0, v0), Vector2(2.5, v0), Vector2(2.5, v1), Vector2(0.0, v1))
+			island_faces.append_array(_quad_faces(prev_esc_r, prev_trk_l, cur_trk_l, cur_esc_r))
+
+			chev_accum += prev_esc_r.distance_to(cur_esc_r)
+			var span := prev_esc_r.distance_to(prev_trk_l)
+			if chev_accum >= 6.5 and span >= 2.8:
+				chev_accum = 0.0
+				var c_dir := (prev_trk_l - prev_esc_r).normalized()
+				var fwd_dir := (cur_esc_r - prev_esc_r).normalized()
+				var p0 := prev_esc_r + c_dir * 0.9 + UP * 0.012
+				var p1 := prev_trk_l - c_dir * 0.9 + UP * 0.012
+				var p2 := p1 + fwd_dir * 1.15 - c_dir * 0.65
+				var p3 := p0 + fwd_dir * 1.15 + c_dir * 0.35
+				_add_colored_quad(chev_st, p0, p1, p2, p3, Color(0.88, 0.90, 0.88))
+				has_chev = true
+
+		prev_valid = true
+		prev_esc_r = cur_esc_r
+		prev_trk_l = cur_trk_l
+
+	if not island_faces.is_empty():
+		var green_mat := _road_material.duplicate() as StandardMaterial3D
+		green_mat.albedo_color = Color(0.08, 0.38, 0.18)
+		green_mat.roughness = 0.92
+		var imi := MeshInstance3D.new()
+		imi.name = "GreenRunoffIslandMesh"
+		imi.mesh = island_st.commit()
+		imi.material_override = green_mat
+		imi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(imi)
+		_add_static_surface("GreenRunoffIsland", island_faces, 0.90, "escape_asphalt")
+
+	if has_chev:
+		chev_st.generate_normals()
+		var cmi := MeshInstance3D.new()
+		cmi.name = "EscapeIslandChevrons"
+		cmi.mesh = chev_st.commit()
+		cmi.material_override = _start_line_material
+		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cmi)
+
+
+func _t1_t2_index_for_escape_point(esc_p: Vector3) -> int:
+	if _t1_wall_gap_start_idx < 0 or _t1_wall_gap_end_idx < 0:
+		return -1
+	var best := -1
+	var best_dz := 1.0e20
+	for i in range(_t1_wall_gap_start_idx, _t1_wall_gap_end_idx + 1):
+		var dz := absf(centerline[i].z - esc_p.z)
+		if dz < best_dz:
+			best_dz = dz
+			best = i
+	return best
+
+
+func _build_t1_t2_kerbs_and_sausages() -> void:
+	if _t1_wall_gap_start_idx < 0:
+		return
+	var k_st := SurfaceTool.new()
+	k_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k_faces := PackedVector3Array()
+
+	var s_st := SurfaceTool.new()
+	s_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var s_faces := PackedVector3Array()
+
+	# T1 inside-right apex (side = +1.0) & T2 inside-left apex (side = -1.0).
+	var t1_apex := _index_near(Vector3(11.0, 0.0, -789.0) * LAYOUT_SCALE)
+	var t2_apex := _index_near(Vector3(27.0, 0.0, -807.0) * LAYOUT_SCALE)
+	var n := centerline.size()
+
+	var specs := [
+		{"start": wrapi(t1_apex - 11, 0, n), "end": wrapi(t1_apex + 9, 0, n), "side": 1.0},
+		{"start": wrapi(t2_apex - 10, 0, n), "end": wrapi(t2_apex + 11, 0, n), "side": -1.0},
+	]
+	for spec in specs:
+		var idx_start: int = spec["start"]
+		var idx_end: int = spec["end"]
+		var side: float = spec["side"]
+		var steps := wrapi(idx_end - idx_start, 0, n)
+		for step in steps:
+			var i := wrapi(idx_start + step, 0, n)
+			var j := wrapi(i + 1, 0, n)
+			var red := (step % 2) == 0
+			var kcol := Color(0.88, 0.07, 0.04) if red else Color(0.93, 0.93, 0.90)
+			var a := centerline[i] + right_vectors[i] * side * HALF_WIDTH + UP * 0.022
+			var b := centerline[i] + right_vectors[i] * side * (HALF_WIDTH + 0.85) + UP * 0.032
+			var c := centerline[j] + right_vectors[j] * side * (HALF_WIDTH + 0.85) + UP * 0.032
+			var d := centerline[j] + right_vectors[j] * side * HALF_WIDTH + UP * 0.022
+			if side > 0.0:
+				_add_colored_quad(k_st, a, b, c, d, kcol)
+			else:
+				_add_colored_quad(k_st, a, d, c, b, kcol)
+			k_faces.append_array(_quad_faces(a, b, c, d))
+
+			# Raised 0.06 m bevelled Yellow/Black FIA Sausage Apex Kerb on the inner apex core.
+			if step >= 4 and step <= steps - 4:
+				var scol := Color(0.98, 0.78, 0.04) if ((step / 2) % 2 == 0) else Color(0.08, 0.08, 0.09)
+				var s_in := HALF_WIDTH + 0.82
+				var s_top_in := HALF_WIDTH + 0.98
+				var s_top_out := HALF_WIDTH + 1.28
+				var s_out := HALF_WIDTH + 1.44
+				var p0i := centerline[i] + right_vectors[i] * side * s_in + UP * 0.02
+				var p1i := centerline[i] + right_vectors[i] * side * s_top_in + UP * 0.08
+				var p2i := centerline[i] + right_vectors[i] * side * s_top_out + UP * 0.08
+				var p3i := centerline[i] + right_vectors[i] * side * s_out + UP * 0.02
+				var p0j := centerline[j] + right_vectors[j] * side * s_in + UP * 0.02
+				var p1j := centerline[j] + right_vectors[j] * side * s_top_in + UP * 0.08
+				var p2j := centerline[j] + right_vectors[j] * side * s_top_out + UP * 0.08
+				var p3j := centerline[j] + right_vectors[j] * side * s_out + UP * 0.02
+				if side > 0.0:
+					_add_colored_quad(s_st, p0i, p1i, p1j, p0j, scol)
+					_add_colored_quad(s_st, p1i, p2i, p2j, p1j, scol)
+					_add_colored_quad(s_st, p2i, p3i, p3j, p2j, scol)
+				else:
+					_add_colored_quad(s_st, p0i, p0j, p1j, p1i, scol)
+					_add_colored_quad(s_st, p1i, p1j, p2j, p2i, scol)
+					_add_colored_quad(s_st, p2i, p2j, p3j, p3i, scol)
+				s_faces.append_array(_quad_faces(p0i, p1i, p1j, p0j))
+				s_faces.append_array(_quad_faces(p1i, p2i, p2j, p1j))
+				s_faces.append_array(_quad_faces(p2i, p3i, p3j, p2j))
+
+	if not k_faces.is_empty():
+		k_st.generate_normals()
+		var kmi := MeshInstance3D.new()
+		kmi.name = "T1T2KerbsMesh"
+		kmi.mesh = k_st.commit()
+		kmi.material_override = _kerb_material
+		kmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(kmi)
+		_add_static_surface("T1T2Kerbs", k_faces, 0.92, "kerb")
+
+	if not s_faces.is_empty():
+		s_st.generate_normals()
+		var smi := MeshInstance3D.new()
+		smi.name = "T1T2SausageKerbsMesh"
+		smi.mesh = s_st.commit()
+		smi.material_override = _kerb_material
+		smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(smi)
+		_add_static_surface("T1T2SausageKerbs", s_faces, 0.92, "kerb")
+
+
+func _t1_zone_y_at_z(z: float, idx_start: int, idx_end: int) -> float:
+	var n := centerline.size()
+	var steps := wrapi(idx_end - idx_start, 0, n)
+	for step in steps:
+		var i := wrapi(idx_start + step, 0, n)
+		var j := wrapi(i + 1, 0, n)
+		var zi := centerline[i].z
+		var zj := centerline[j].z
+		if (zi >= z and zj <= z) or (zi <= z and zj >= z):
+			var dz := zj - zi
+			var f := 0.0 if absf(dz) < 0.0001 else clampf((z - zi) / dz, 0.0, 1.0)
+			return lerpf(centerline[i].y, centerline[j].y, f)
+	return centerline[idx_start].y
+
+
+func _escape_surface_y_at_z(z: float) -> float:
+	for k in _escape_centerline.size() - 1:
+		var a := _escape_centerline[k]
+		var b := _escape_centerline[k + 1]
+		if (a.z >= z and b.z <= z) or (a.z <= z and b.z >= z):
+			var dz := b.z - a.z
+			var f := 0.0 if absf(dz) < 0.0001 else clampf((z - a.z) / dz, 0.0, 1.0)
+			return lerpf(a.y, b.y, f)
+	return 0.25
+
+
+func _build_escape_slalom_boards(slalom_x: float, entry_y: float, exit_y: float) -> void:
+	_escape_boards.clear()
+	_escape_board_transforms.clear()
+
+	var foam_mat := _simple_material(Color(0.06, 0.06, 0.075), 0.0, 0.95)
+	var red_mat := _simple_material(Color(0.92, 0.08, 0.05), 0.05, 0.7)
+	var white_mat := _simple_material(Color(0.95, 0.95, 0.94), 0.05, 0.7)
+	var font_res: Font = load("res://assets/fonts/Rajdhani-Bold.ttf")
+
+	var gates := [
+		{"z": -775.0, "side": 1.0, "arrow": "< < <"},
+		{"z": -799.0, "side": -1.0, "arrow": "> > >"},
+		{"z": -823.0, "side": 1.0, "arrow": "< < <"},
+		{"z": -847.0, "side": -1.0, "arrow": "> > >"},
+	]
+
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(3.4, 0.80, 0.36)
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(0.85, 0.12, 0.36)
+	var foam_phys := PhysicsMaterial.new()
+	foam_phys.friction = 0.85
+	foam_phys.bounce = 0.15
+
+	for i in gates.size():
+		var g: Dictionary = gates[i]
+		var bz: float = g["z"]
+		var side: float = g["side"]
+		var bx := slalom_x + side * 2.6
+		var surface_y := _escape_surface_y_at_z(bz)
+
+		var rb := RigidBody3D.new()
+		rb.name = "EscapeSlalomBoard%d" % (i + 1)
+		rb.mass = 7.0
+		rb.collision_layer = 4
+		rb.collision_mask = 1 | 2 | 4
+		rb.linear_damp = 1.2
+		rb.angular_damp = 1.5
+		rb.physics_material_override = foam_phys
+		rb.sleeping = true
+
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(3.4, 0.92, 0.36)
+		cs.shape = box
+		rb.add_child(cs)
+
+		var foam_mi := MeshInstance3D.new()
+		foam_mi.mesh = body_mesh
+		foam_mi.position = Vector3(0.0, -0.06, 0.0)
+		foam_mi.material_override = foam_mat
+		rb.add_child(foam_mi)
+
+		# Red/white top stripe along the top 0.12 m.
+		for seg in 4:
+			var smi := MeshInstance3D.new()
+			smi.mesh = stripe_mesh
+			smi.position = Vector3(-1.275 + float(seg) * 0.85, 0.40, 0.0)
+			smi.material_override = red_mat if (seg % 2 == 0) else white_mat
+			rb.add_child(smi)
+
+		var lbl := Label3D.new()
+		lbl.text = String(g["arrow"])
+		lbl.font = font_res
+		lbl.font_size = 112
+		lbl.pixel_size = 0.0058
+		lbl.modulate = Color(0.98, 0.98, 0.98)
+		lbl.outline_size = 12
+		lbl.outline_modulate = Color(0.02, 0.02, 0.03)
+		lbl.position = Vector3(0.0, -0.06, 0.19)
+		rb.add_child(lbl)
+
+		var back_lbl := Label3D.new()
+		back_lbl.text = String(g["arrow"])
+		back_lbl.font = font_res
+		back_lbl.font_size = 112
+		back_lbl.pixel_size = 0.0058
+		back_lbl.modulate = Color(0.98, 0.98, 0.98)
+		back_lbl.outline_size = 12
+		back_lbl.outline_modulate = Color(0.02, 0.02, 0.03)
+		back_lbl.position = Vector3(0.0, -0.06, -0.19)
+		back_lbl.rotation.y = PI
+		rb.add_child(back_lbl)
+
+		var xform := Transform3D(Basis.IDENTITY, Vector3(bx, surface_y + 0.46, bz))
+		rb.transform = xform
+		add_child(rb)
+		_escape_boards.append(rb)
+		_escape_board_transforms.append(xform)
+
+
+func reset_dynamic_props() -> void:
+	for i in mini(_escape_boards.size(), _escape_board_transforms.size()):
+		var rb := _escape_boards[i]
+		if not is_instance_valid(rb):
+			continue
+		var t := _escape_board_transforms[i]
+		rb.linear_velocity = Vector3.ZERO
+		rb.angular_velocity = Vector3.ZERO
+		rb.global_transform = t
+		rb.sleeping = true
+		var rid := rb.get_rid()
+		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM, t)
+		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
+		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_SLEEPING, true)
+
+
+func get_escape_minimap_points() -> PackedVector2Array:
+	return _escape_minimap_points
+
+
+# ---------------------------------------------------------------------------
+# Variante della Roggia (T4) Outer Escape Apron & FIA Braking Marker Boards
+# ---------------------------------------------------------------------------
+func _roggia_apron_extra(index: int) -> float:
+	if _roggia_apron_start_idx < 0 or _roggia_apron_end_idx < 0:
+		return 0.0
+	var n := centerline.size()
+	var i := wrapi(index, 0, n)
+	var span := wrapi(_roggia_apron_end_idx - _roggia_apron_start_idx, 0, n)
+	var rel := wrapi(i - _roggia_apron_start_idx, 0, n)
+	if rel > span:
+		return 0.0
+	var f := float(rel) / maxf(float(span), 1.0)
+	return sin(PI * f) * 8.5
+
+
+func _build_roggia_escape_apron() -> void:
+	if _roggia_apron_start_idx < 0 or _roggia_apron_end_idx < 0:
+		return
+	var n := centerline.size()
+	var span := wrapi(_roggia_apron_end_idx - _roggia_apron_start_idx, 0, n)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	for step in span:
+		var i := wrapi(_roggia_apron_start_idx + step, 0, n)
+		var j := wrapi(i + 1, 0, n)
+		var ext_i := HALF_WIDTH + RUNOFF_WIDTH + _roggia_apron_extra(i)
+		var ext_j := HALF_WIDTH + RUNOFF_WIDTH + _roggia_apron_extra(j)
+		var a := centerline[i] + right_vectors[i] * HALF_WIDTH - UP * 0.005
+		var b := centerline[i] + right_vectors[i] * ext_i - UP * 0.015
+		var c := centerline[j] + right_vectors[j] * ext_j - UP * 0.015
+		var d := centerline[j] + right_vectors[j] * HALF_WIDTH - UP * 0.005
+		_add_quad_uv(st, a, b, c, d,
+			Vector2(0.0, float(step) * 0.35), Vector2(3.0, float(step) * 0.35),
+			Vector2(3.0, float(step + 1) * 0.35), Vector2(0.0, float(step + 1) * 0.35))
+		faces.append_array(_quad_faces(a, b, c, d))
+	if faces.is_empty():
+		return
+	var mat := _road_material.duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(0.24, 0.40, 0.28)
+	var mi := MeshInstance3D.new()
+	mi.name = "RoggiaEscapeApronMesh"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_add_static_surface("RoggiaEscapeApron", faces, 0.92, "escape_asphalt")
+
+
+func _build_braking_markers() -> void:
+	var board_mat := _simple_material(Color(0.95, 0.95, 0.93), 0.05, 0.55)
+	var frame_mat := _simple_material(Color(0.05, 0.06, 0.08), 0.2, 0.5)
+	var font_res: Font = load("res://assets/fonts/Rajdhani-Bold.ttf")
+
+	# Turn 1 (Variante del Rettifilo) left-verge markers: 300, 200, 150, 100, 50.
+	# For z in [-440, -540, -590] where pit lane occupies the left verge, mount cleanly
+	# above the pit wall; for z in [-640, -690] place directly on the left grass verge.
+	var t1_boards := [
+		{"z": -440.0, "text": "300", "on_pit_wall": true},
+		{"z": -540.0, "text": "200", "on_pit_wall": true},
+		{"z": -590.0, "text": "150", "on_pit_wall": true},
+		{"z": -640.0, "text": "100", "on_pit_wall": false},
+		{"z": -690.0, "text": "50", "on_pit_wall": false},
+	]
+	for b in t1_boards:
+		var bz: float = b["z"]
+		var idx := _index_on_straight(bz)
+		var base_pos := centerline[idx]
+		var x_pos := -PIT_WALL_OFFSET - 0.17 if bool(b["on_pit_wall"]) else base_pos.x - HALF_WIDTH - 2.3
+		var y_base := base_pos.y + (0.95 if bool(b["on_pit_wall"]) else 0.0)
+		var fwd := tangents[idx]
+		var yaw := atan2(-fwd.x, -fwd.z)
+		_spawn_braking_board(Vector3(x_pos, y_base, bz), yaw, String(b["text"]), board_mat, frame_mat, font_res)
+
+	# 150 / 100 / 50 boards before Roggia, Ascari, and Parabolica.
+	var roggia_turn := _index_near(Vector3(650.0, 0.0, -1496.0) * LAYOUT_SCALE)
+	var ascari_turn := _index_near(Vector3(348.0, 0.0, -320.0) * LAYOUT_SCALE)
+	var parabolica_turn := _index_near(Vector3(232.0, 0.0, 745.0) * LAYOUT_SCALE)
+
+	var corner_sets := [
+		{"turn_idx": roggia_turn, "side": 1.0},
+		{"turn_idx": ascari_turn, "side": 1.0},
+		{"turn_idx": parabolica_turn, "side": -1.0},
+	]
+	var n := centerline.size()
+	var dists := [
+		{"samples": 75, "text": "150"},
+		{"samples": 50, "text": "100"},
+		{"samples": 25, "text": "50"},
+	]
+	for cs in corner_sets:
+		var turn_idx: int = cs["turn_idx"]
+		var side: float = cs["side"]
+		for d in dists:
+			var idx := wrapi(turn_idx - int(d["samples"]), 0, n)
+			var pos := centerline[idx] + right_vectors[idx] * side * (HALF_WIDTH + 2.3)
+			var fwd := tangents[idx]
+			var yaw := atan2(-fwd.x, -fwd.z)
+			_spawn_braking_board(pos, yaw, String(d["text"]), board_mat, frame_mat, font_res)
+
+
+func _spawn_braking_board(pos: Vector3, yaw: float, text: String, board_mat: Material,
+		frame_mat: Material, font_res: Font) -> void:
+	var board := Node3D.new()
+	board.position = pos
+	board.rotation.y = yaw
+	add_child(board)
+	for px in [-0.55, 0.55]:
+		_add_box(board, Vector3(0.08, 0.9, 0.08), Vector3(px, 0.45, 0.0), frame_mat)
+	_add_box(board, Vector3(1.56, 1.04, 0.06), Vector3(0.0, 1.15, 0.0), frame_mat)
+	_add_box(board, Vector3(1.44, 0.92, 0.08), Vector3(0.0, 1.15, 0.0), board_mat)
+	var lbl := Label3D.new()
+	lbl.text = text
+	lbl.font = font_res
+	lbl.font_size = 112
+	lbl.pixel_size = 0.0055
+	lbl.modulate = Color(0.05, 0.05, 0.07)
+	lbl.position = Vector3(0.0, 1.15, 0.05)
+	board.add_child(lbl)
 
 
 # ---------------------------------------------------------------------------
@@ -603,7 +1467,7 @@ func _build_pit_lane() -> void:
 		label.rotation.x = -PI * 0.5
 		add_child(label)
 
-	# Pit wall between track and pit lane.
+	# Pit wall between track and pit lane (z = 335.0 down to -585.0).
 	var wall := StaticBody3D.new()
 	wall.name = "PitWall"
 	wall.collision_layer = 1
@@ -613,49 +1477,44 @@ func _build_pit_lane() -> void:
 	add_child(wall)
 	var wall_st := SurfaceTool.new()
 	wall_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z := 360.0
-	var wall_faces := PackedVector3Array()
-	while z > -735.0:
+	var z := PIT_WALL_Z_START
+	while z > PIT_WALL_Z_END:
+		var z_next := maxf(PIT_WALL_Z_END, z - 8.0)
 		var y0 := _straight_y_at(z)
 		var x0 := -PIT_WALL_OFFSET
 		var x1 := x0 - 0.35
 		var h := 0.92
 		var a := Vector3(x0, y0 - 0.1, z)
 		var b := Vector3(x0, y0 + h, z)
-		var c := Vector3(x0, y0 + h, z - 8.0)
-		var d := Vector3(x0, y0 - 0.1, z - 8.0)
+		var c := Vector3(x0, y0 + h, z_next)
+		var d := Vector3(x0, y0 - 0.1, z_next)
 		_add_colored_quad(wall_st, a, b, c, d, Color(0.86, 0.87, 0.86))
-		var e := Vector3(x1, y0 + h, z - 8.0)
-		var f := Vector3(x1, y0 + h, z)
-		_add_colored_quad(wall_st, d, c, e, Vector3(x1, y0 - 0.1, z - 8.0), Color(0.72, 0.73, 0.72))
-		wall_faces.append_array(_quad_faces(a, b, c, d))
-		z -= 8.0
+		var e := Vector3(x1, y0 + h, z_next)
+		_add_colored_quad(wall_st, d, c, e, Vector3(x1, y0 - 0.1, z_next), Color(0.72, 0.73, 0.72))
+		var wshape := CollisionShape3D.new()
+		var wbox := BoxShape3D.new()
+		var seg_len := z - z_next
+		wbox.size = Vector3(0.35, 1.0, seg_len)
+		wshape.shape = wbox
+		wshape.position = Vector3(-PIT_WALL_OFFSET - 0.17, _straight_y_at((z + z_next) * 0.5) + 0.35, (z + z_next) * 0.5)
+		wall.add_child(wshape)
+		z = z_next
 	wall_st.generate_normals()
 	var wall_mi := MeshInstance3D.new()
 	wall_mi.mesh = wall_st.commit()
 	wall_mi.material_override = _wall_material
 	wall_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wall_mi)
-	var seg_z := 360.0
-	while seg_z > -735.0:
-		var yw := _straight_y_at(seg_z - 4.0)
-		var wshape := CollisionShape3D.new()
-		var wbox := BoxShape3D.new()
-		wbox.size = Vector3(0.35, 1.0, 8.0)
-		wshape.shape = wbox
-		wshape.position = Vector3(-PIT_WALL_OFFSET - 0.17, yw + 0.35, seg_z - 4.0)
-		wall.add_child(wshape)
-		seg_z -= 8.0
 
-	# Team pit wall furniture (monitors, timing stands).
-	for k in 12:
-		var zz := 330.0 - float(k) * 88.0
+	# Team pit wall furniture (monitors, timing stands) within pit wall z bounds.
+	for k in 10:
+		var zz := 315.0 - float(k) * 95.0
 		var y0 := _straight_y_at(zz)
 		_add_box(self, Vector3(0.4, 0.45, 0.7), Vector3(-PIT_WALL_OFFSET + 0.2, y0 + 1.15, zz), _simple_material(Color(0.05, 0.06, 0.08), 0.2, 0.5))
 
 	# Pit lane entry / exit signs.
-	_add_trackside_sign(Vector3(-10.5, _straight_y_at(405.0) + 2.4, 405.0), -PI * 0.5, "PIT IN", Color(1.0, 0.5, 0.06))
-	_add_trackside_sign(Vector3(-10.5, _straight_y_at(-765.0) + 2.4, -765.0), -PI * 0.5, "PIT OUT", Color(0.25, 0.9, 1.0))
+	_add_trackside_sign(Vector3(-10.5, _straight_y_at(365.0) + 2.4, 365.0), -PI * 0.5, "PIT IN", Color(1.0, 0.5, 0.06))
+	_add_trackside_sign(Vector3(-10.5, _straight_y_at(-605.0) + 2.4, -605.0), -PI * 0.5, "PIT OUT", Color(0.25, 0.9, 1.0))
 
 
 func _build_paddock() -> void:
@@ -706,7 +1565,6 @@ func _straight_y_at(z: float) -> float:
 # Start line
 # ---------------------------------------------------------------------------
 func _build_start_line() -> void:
-	var n := centerline.size()
 	var center := centerline[start_index]
 	var forward := tangents[start_index]
 	var right := right_vectors[start_index]
@@ -749,11 +1607,14 @@ func _build_terrain() -> void:
 	for side: float in [-1.0, 1.0]:
 		for i in n:
 			var j := (i + 1) % n
-			var inner_off := HALF_WIDTH + RUNOFF_WIDTH + WALL_THICKNESS
-			var a := centerline[i] + right_vectors[i] * side * inner_off - UP * 0.2
-			var b := centerline[i] + right_vectors[i] * side * outer_offs[i] - UP * 3.6
-			var c := centerline[j] + right_vectors[j] * side * outer_offs[j] - UP * 3.6
-			var d := centerline[j] + right_vectors[j] * side * inner_off - UP * 0.2
+			var extra_i := _roggia_apron_extra(i) if side > 0.0 else 0.0
+			var extra_j := _roggia_apron_extra(j) if side > 0.0 else 0.0
+			var inner_off_i := HALF_WIDTH + RUNOFF_WIDTH + WALL_THICKNESS + extra_i
+			var inner_off_j := HALF_WIDTH + RUNOFF_WIDTH + WALL_THICKNESS + extra_j
+			var a := centerline[i] + right_vectors[i] * side * inner_off_i - UP * 0.25
+			var b := centerline[i] + right_vectors[i] * side * maxf(outer_offs[i], inner_off_i + 16.0) - UP * 3.6
+			var c := centerline[j] + right_vectors[j] * side * maxf(outer_offs[j], inner_off_j + 16.0) - UP * 3.6
+			var d := centerline[j] + right_vectors[j] * side * inner_off_j - UP * 0.25
 			var v_i := cumulative_distance[i] / 7.0
 			var v_j := cumulative_distance[j] / 7.0
 			if side > 0.0:
@@ -796,8 +1657,7 @@ func _build_scenery() -> void:
 	var orange := _simple_material(Color(1.0, 0.28, 0.04), 0.2, 0.4)
 	var cyan := _simple_material(Color(0.05, 0.65, 0.8), 0.2, 0.4)
 
-	# Pit garages behind the pit lane. The model opening faces local +Z, so a
-	# +90 deg yaw points it at the pit lane (+X).
+	# Pit garages behind the pit lane.
 	for i in PIT_BOX_Z.size():
 		var z := PIT_BOX_Z[i]
 		var y := _straight_y_at(z)
@@ -819,8 +1679,7 @@ func _build_scenery() -> void:
 		garage_shape.add_child(gs)
 		add_child(garage_shape)
 
-	# Hospitality blocks behind the garages, split so they follow the
-	# elevation of the straight instead of floating at one end.
+	# Hospitality blocks behind the garages.
 	for k in 3:
 		var bz := -40.0 - float(k) * 110.0
 		var by := _straight_y_at(bz)
@@ -870,7 +1729,7 @@ func _build_scenery() -> void:
 
 	# One more stand on the outside of Parabolica on high quality.
 	if quality >= 2:
-		var idx := _index_near(Vector3(430, 0, 835) * LAYOUT_SCALE)
+		var idx := _index_near(Vector3(146.0, 0.0, 852.0) * LAYOUT_SCALE)
 		var stand2 := RECORD_STAND_SCENE.instantiate() as Node3D
 		var p := centerline[idx] + right_vectors[idx] * 25.0
 		stand2.position = p
@@ -878,18 +1737,20 @@ func _build_scenery() -> void:
 		stand2.scale = Vector3(1.8, 1.3, 1.3)
 		add_child(stand2)
 
-	# Tyre barriers on the outside of the two most famous corners.
-	for pos in [Vector3(70, 0, -870), Vector3(330, 0, 875)]:
-		var idx := _index_near(pos * LAYOUT_SCALE)
-		var tp := centerline[idx] + right_vectors[idx] * (HALF_WIDTH + RUNOFF_WIDTH + 1.0)
+	# Tyre barriers on the outside of Lesmo 1 and Parabolica.
+	var tyre_specs := [
+		{"pos": Vector3(992.0, 0.0, -1570.0) * LAYOUT_SCALE, "side": -1.0},
+		{"pos": Vector3(146.0, 0.0, 852.0) * LAYOUT_SCALE, "side": 1.0},
+	]
+	for ts in tyre_specs:
+		var idx := _index_near(ts["pos"])
+		var tp := centerline[idx] + right_vectors[idx] * float(ts["side"]) * (HALF_WIDTH + RUNOFF_WIDTH + 1.0)
 		var tw := TIRE_WALL_SCENE.instantiate() as Node3D
 		tw.position = tp
 		tw.rotation.y = _yaw_along_track(idx)
 		add_child(tw)
 
-	# Catch fence sections above the barrier on the main straight. The imported
-	# net material aliases badly at distance, so it gets a calm translucent
-	# replacement while keeping the frame and posts.
+	# Catch fence sections above the east barrier on the main straight.
 	var net_mat := StandardMaterial3D.new()
 	net_mat.albedo_color = Color(0.52, 0.56, 0.58, 0.14)
 	net_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -898,7 +1759,7 @@ func _build_scenery() -> void:
 	net_mat.disable_receive_shadows = true
 	for k in 8:
 		var z := 300.0 - float(k) * 60.0
-		var fp := Vector3(17.25, _straight_y_at(z), z)
+		var fp := Vector3(HALF_WIDTH + RUNOFF_WIDTH + WALL_THICKNESS + 0.35, _straight_y_at(z), z)
 		var fence := FENCE_SCENE.instantiate() as Node3D
 		fence.position = fp
 		fence.rotation.y = PI * 0.5
@@ -949,20 +1810,17 @@ func _build_trees() -> void:
 	var positions: Array[Vector3] = []
 	var placed := 0
 	var attempts := 0
-	while placed < 170 and attempts < 1400:
+	while placed < 170 and attempts < 1800:
 		attempts += 1
 		var idx := rng.randi_range(0, centerline.size() - 1)
-		if _is_main_straight_index(idx) or _near_pit_or_stands(centerline[idx]):
+		if _is_main_straight_index(idx) or _is_t1_escape_wall_gap(idx) or _roggia_apron_extra(idx) > 0.0:
+			continue
+		if _near_pit_or_stands(centerline[idx]):
 			continue
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
-		var offset := rng.randf_range(26.0, 85.0)
+		var offset := rng.randf_range(28.0, 88.0)
 		var base := centerline[idx] + right_vectors[idx] * side * offset
-		var near := false
-		for k in range(0, centerline.size(), 4):
-			if Vector2(base.x - centerline[k].x, base.z - centerline[k].z).length() < 22.0:
-				near = true
-				break
-		if near or _near_pit_or_stands(base):
+		if _is_excluded_prop_pos(base, 22.0):
 			continue
 		positions.append(base)
 		placed += 1
@@ -998,10 +1856,30 @@ func _build_trees() -> void:
 
 
 func _near_pit_or_stands(p: Vector3) -> bool:
-	if p.x < 0.0 and p.z < PIT_Z_ENTRY and p.z > PIT_Z_EXIT and p.x > -110.0:
+	if p.x < 0.0 and p.z < PIT_Z_ENTRY + 15.0 and p.z > PIT_Z_EXIT - 15.0 and p.x > -110.0:
 		return true
 	if p.x > 0.0 and p.x < 90.0 and p.z < 200.0 and p.z > -450.0:
 		return true
+	return false
+
+
+func _is_excluded_prop_pos(p: Vector3, min_clearance: float) -> bool:
+	if _near_pit_or_stands(p):
+		return true
+	# Exclude entire T1 escape road complex + outer apron.
+	if p.z < -705.0 and p.z > -915.0 and p.x > -36.0 and p.x < 48.0:
+		return true
+	var min_sq := min_clearance * min_clearance
+	for k in range(0, centerline.size(), 2):
+		var cp := centerline[k]
+		if Vector2(p.x - cp.x, p.z - cp.z).length_squared() < min_sq:
+			return true
+	for ep in _escape_centerline:
+		if Vector2(p.x - ep.x, p.z - ep.z).length_squared() < min_sq:
+			return true
+	for pp in pit_centerline:
+		if Vector2(p.x - pp.x, p.z - pp.z).length_squared() < min_sq:
+			return true
 	return false
 
 
@@ -1045,16 +1923,22 @@ func _build_hills() -> void:
 		var radial := (pos_xz - center_xz).normalized()
 		if radial.length_squared() < 0.0001:
 			radial = Vector2(cos(angle), sin(angle))
-		for _iter in 8:
+		for _iter in 24:
 			var min_d := INF
-			for k in range(0, centerline.size(), 4):
+			var closest_cp := center_xz
+			for k in centerline.size():
 				var cp := centerline[k]
-				var d := pos_xz.distance_to(Vector2(cp.x, cp.z))
+				var cp_xz := Vector2(cp.x, cp.z)
+				var d := pos_xz.distance_to(cp_xz)
 				if d < min_d:
 					min_d = d
-			if min_d >= h_rad + 555.0:
+					closest_cp = cp_xz
+			if min_d >= h_rad + 560.0:
 				break
-			pos_xz += radial * (h_rad + 555.0 - min_d)
+			var push_dir := (pos_xz - closest_cp).normalized()
+			if push_dir.length_squared() < 0.0001:
+				push_dir = radial
+			pos_xz += push_dir * (h_rad + 562.0 - min_d)
 		var mi := MeshInstance3D.new()
 		mi.mesh = hill_mesh
 		mi.material_override = hill_mat
@@ -1082,11 +1966,12 @@ func _build_lighting() -> void:
 			var tx := 21.0 if side > 0.0 else -34.5
 			var p := Vector3(tx, _straight_y_at(z), z)
 			_add_light_tower(p, pole_mat, lamp_mat, side < 0.0 and z > -700.0)
-	# Two corner floodlights.
-	for pos in [Vector3(330, 0, -900), Vector3(400, 0, 920)]:
+	# Two corner floodlights (Curva Grande & Parabolica infield).
+	for pos in [Vector3(156.0, 0.0, -1245.0), Vector3(146.0, 0.0, 852.0)]:
 		var idx := _index_near(pos * LAYOUT_SCALE)
 		var p := centerline[idx] - right_vectors[idx] * 24.0
-		_add_light_tower(p, pole_mat, lamp_mat, false)
+		if not _is_excluded_prop_pos(p, 18.0):
+			_add_light_tower(p, pole_mat, lamp_mat, false)
 
 
 func _add_light_tower(p: Vector3, pole_mat: Material, lamp_mat: Material, with_light: bool) -> void:
@@ -1112,15 +1997,19 @@ func _build_sponsors() -> void:
 	var board_dark := _simple_material(Color(0.04, 0.05, 0.07), 0.2, 0.45)
 	var accents: Array[Color] = [Color(1.0, 0.38, 0.05), Color(0.25, 0.86, 1.0), Color(0.94, 0.94, 0.92)]
 	var texts: Array[String] = ["FLYBY", "MOTORSPORTS", "MICHELIN", "23", "MIDNIGHT VELOCITY", "MONZA"]
-	var spots: Array[int] = [640, 780, 920, 1060, 1200, 1340, 1480, 1660, 1840, 2020, 2200, 2380]
+	var spots: Array[int] = [640, 780, 960, 1060, 1200, 1340, 1480, 1660, 1840, 2020, 2200, 2380]
 	for k in spots.size():
 		var idx := spots[k]
 		if idx >= centerline.size():
 			continue
-		if _is_main_straight_index(idx) or _near_pit_or_stands(centerline[idx]):
+		if _is_main_straight_index(idx) or _is_t1_escape_wall_gap(idx) or _roggia_apron_extra(idx) > 0.0:
+			continue
+		if _near_pit_or_stands(centerline[idx]):
 			continue
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var p := centerline[idx] + right_vectors[idx] * side * (HALF_WIDTH + RUNOFF_WIDTH + 2.2)
+		if _is_excluded_prop_pos(p, 14.0):
+			continue
 		var yaw := _yaw_facing_track(idx)
 		var board := Node3D.new()
 		board.position = p
@@ -1145,12 +2034,16 @@ func _build_sponsors() -> void:
 func _build_marshal_posts() -> void:
 	var hut_mat := _simple_material(Color(0.9, 0.9, 0.86), 0.05, 0.8)
 	var roof_mat := _simple_material(Color(0.9, 0.18, 0.06), 0.1, 0.5)
-	for idx in [700, 900, 1100, 1400, 1700, 2000, 2300, 2600]:
+	for idx in [700, 960, 1100, 1400, 1700, 2000, 2300, 2600]:
 		if idx >= centerline.size():
+			continue
+		if _is_main_straight_index(idx) or _is_t1_escape_wall_gap(idx) or _roggia_apron_extra(idx) > 0.0:
 			continue
 		if _near_pit_or_stands(centerline[idx]):
 			continue
 		var p := centerline[idx] + right_vectors[idx] * (HALF_WIDTH + RUNOFF_WIDTH + 5.0)
+		if _is_excluded_prop_pos(p, 16.0):
+			continue
 		var hut := Node3D.new()
 		hut.position = p
 		hut.rotation.y = _yaw_facing_track(idx)
@@ -1164,10 +2057,14 @@ func _build_marshal_posts() -> void:
 
 func _build_gravel_markers() -> void:
 	var marker_mat := _simple_material(Color(1.0, 0.55, 0.05), 0.1, 0.6)
-	for idx in [90, 240, 720, 980, 1320, 1580, 1880, 2000]:
+	for idx in [500, 720, 980, 1120, 1320, 1580, 1880, 2450]:
 		if idx >= centerline.size():
 			continue
+		if _is_main_straight_index(idx) or _is_t1_escape_wall_gap(idx) or _roggia_apron_extra(idx) > 0.0:
+			continue
 		var p := centerline[idx] + right_vectors[idx] * (HALF_WIDTH + RUNOFF_WIDTH + 1.0)
+		if _is_excluded_prop_pos(p, 14.0):
+			continue
 		_add_box(self, Vector3(0.12, 1.4, 0.12), p + UP * 0.7, marker_mat)
 		_add_box(self, Vector3(0.7, 0.24, 0.05), p + UP * 1.4, marker_mat)
 
@@ -1270,6 +2167,11 @@ func set_start_lights(red_count: int, green: bool) -> void:
 func _is_main_straight_index(index: int) -> bool:
 	var p := centerline[wrapi(index, 0, centerline.size())]
 	return absf(p.x) < 9.0 and p.z < PIT_Z_ENTRY + 5.0 and p.z > PIT_Z_EXIT - 5.0
+
+
+func _is_t1_escape_wall_gap(index: int) -> bool:
+	var p := centerline[wrapi(index, 0, centerline.size())]
+	return p.z <= T1_ESCAPE_Z_START and p.z >= T1_ESCAPE_Z_END and p.x < T1_ESCAPE_X_LIMIT
 
 
 func _index_near(pos: Vector3) -> int:
