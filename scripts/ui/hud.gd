@@ -624,13 +624,18 @@ func _draw_pit_banner(w: float, _h: float) -> void:
 	if not (main.in_pit_lane or main.pit_awaiting_choice or main.pit_service_active):
 		return
 
+	var touch_active := TouchInput.enabled
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		touch_active = touch_active or settings.is_touch_enabled()
+
 	var m := 22.0 * _sc
 	var panel_w := minf(478.0 * _sc, w - 2.0 * m)
 	var panel_h := 164.0 * _sc
 	var panel := Vector2(panel_w, panel_h)
-	var top_y := 22.0 * _sc
+	var top_y := maxf(74.0, 74.0 * _sc) if touch_active else 22.0 * _sc
 	if _compact and w < (330.0 + 176.0 + 478.0 + 80.0) * _sc:
-		top_y = 192.0 * _sc
+		top_y = maxf(top_y, 192.0 * _sc)
 	var pos := Vector2(w * 0.5 - panel.x * 0.5, top_y)
 
 	var accent := ACCENT if (main.pit_awaiting_choice or main.pit_service_active) else YELLOW
@@ -716,12 +721,14 @@ func _draw_pit_banner(w: float, _h: float) -> void:
 	var footer_y := pos.y + 126.0 * _sc
 	var footer_h := 26.0 * _sc
 	if main.pit_awaiting_choice:
-		_text("1 / 2 / 3 SEÇ  ·  ENTER / F ONAYLA", Vector2(x, footer_y + 17.0 * _sc), 10.0, DIM, _semi)
+		var prompt_text := "HAMUR KARTINA DOKUNARAK SEÇİN" if touch_active else "1 / 2 / 3 SEÇ  ·  ENTER / F ONAYLA"
+		var confirm_text := "SERVİSİ BAŞLAT" if touch_active else "ONAYLA [ENTER]"
+		_text(prompt_text, Vector2(x, footer_y + 17.0 * _sc), 10.0, DIM, _semi)
 		var btn_w := 134.0 * _sc
 		_pit_confirm_rect = Rect2(right_x - btn_w, footer_y, btn_w, footer_h)
 		draw_rect(_pit_confirm_rect, ACCENT)
 		draw_rect(_pit_confirm_rect, Color(1.0, 0.72, 0.45), false, 1.2)
-		_text_centered("ONAYLA [ENTER]", _pit_confirm_rect.position.x + btn_w * 0.5,
+		_text_centered(confirm_text, _pit_confirm_rect.position.x + btn_w * 0.5,
 			footer_y + 17.0 * _sc, 10.5, Color.WHITE, _semi)
 	elif main.pit_service_active:
 		var progress := clampf(main.pit_service_progress / maxf(main.pit_service_total, 0.01), 0.0, 1.0)

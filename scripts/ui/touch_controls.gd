@@ -295,11 +295,6 @@ func _draw_top_bar() -> void:
 		var label := String(item["text"])
 		draw_string(font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 6.0),
 			label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15 if key != "pause" else 19, color)
-	if is_instance_valid(car) and car.pit_limiter_enabled:
-		var pit_rect := Rect2(size.x * 0.5 - 124.0, 72.0, 248.0, 30.0)
-		draw_style_box(_pit_pill_style, pit_rect)
-		draw_string(font, Vector2(pit_rect.position.x, pit_rect.position.y + 20.0), "PİT LİMİTÖRÜ · 60 KM/S",
-			HORIZONTAL_ALIGNMENT_CENTER, pit_rect.size.x, 14, FlybyUI.YELLOW)
 
 
 func _draw_steer() -> void:
