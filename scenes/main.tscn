@@ -1,0 +1,73 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/track/track.gd" id="2_track"]
+[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="3_car"]
+[ext_resource type="Script" path="res://scripts/camera/chase_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/fx/skid_marks.gd" id="6_skid"]
+[ext_resource type="Script" path="res://scripts/audio/engine_audio.gd" id="7_audio"]
+[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="8_touch"]
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="9_menu"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="10_pause"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Track" type="Node3D" parent="."]
+script = ExtResource("2_track")
+
+[node name="Car" parent="." instance=ExtResource("3_car")]
+
+[node name="ChaseCamera" type="Camera3D" parent="."]
+current = true
+fov = 72.0
+near = 0.05
+far = 4500.0
+script = ExtResource("4_camera")
+
+[node name="SkidMarks" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("6_skid")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="HudRoot" type="Control" parent="HUD"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_hud")
+
+[node name="TouchLayer" type="CanvasLayer" parent="."]
+layer = 15
+
+[node name="TouchRoot" type="Control" parent="TouchLayer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_touch")
+
+[node name="MenuLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="MenuRoot" type="Control" parent="MenuLayer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("9_menu")
+
+[node name="PauseRoot" type="Control" parent="MenuLayer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+script = ExtResource("10_pause")
+
+[node name="EngineAudio" type="Node" parent="."]
+script = ExtResource("7_audio")

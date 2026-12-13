@@ -1,0 +1,17 @@
+# Godot 4+
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+
+# Builds & binaries
+build/
+*.apk
+*.idsig
+*.aab
+
+# OS / temp
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

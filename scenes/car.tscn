@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/car.gd" id="1_car"]
+[ext_resource type="Script" path="res://scripts/vehicle/car_visual.gd" id="2_visual"]
+
+[sub_resource type="BoxShape3D" id="BoxShape_car"]
+size = Vector3(2.02, 0.62, 4.5)
+
+[node name="Car" type="RigidBody3D"]
+mass = 1000.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.16, 0.08)
+collision_layer = 2
+collision_mask = 1
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 8
+angular_damp = 0.15
+linear_damp = 0.02
+script = ExtResource("1_car")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("BoxShape_car")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_visual")
