@@ -1354,7 +1354,9 @@ func _build_braking_markers() -> void:
 	var t1_boards := [
 		{"z": -440.0, "text": "300", "on_pit_wall": true},
 		{"z": -540.0, "text": "200", "on_pit_wall": true},
-		{"z": -590.0, "text": "150", "on_pit_wall": true},
+		# The pit wall ends at PIT_WALL_Z_END = -585, so this marker stands on a
+	# post at ground level instead of floating 0.95 m in the air.
+	{"z": -590.0, "text": "150", "on_pit_wall": false},
 		{"z": -640.0, "text": "100", "on_pit_wall": false},
 		{"z": -690.0, "text": "50", "on_pit_wall": false},
 	]
