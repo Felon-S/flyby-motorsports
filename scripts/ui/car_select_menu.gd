@@ -598,12 +598,15 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			_drag_touch_idx = touch.index
+			# Track one orbit finger at a time; a resting second finger must
+			# not steal the drag or cut the orbit when it lifts.
+			if _drag_touch_idx == -1:
+				_drag_touch_idx = touch.index
 		elif touch.index == _drag_touch_idx:
 			_drag_touch_idx = -1
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.index == _drag_touch_idx or _drag_touch_idx == -1:
+		if drag.index == _drag_touch_idx:
 			orbit_dragged.emit(-drag.relative.x * 0.008)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:

@@ -54,6 +54,10 @@ const ENGINE_LAYERS := [
 ]
 
 var car: PrototypeCar
+# Engine/tire/chassis audio only runs during an active session (countdown and
+# race). In the menu/showroom the car is parked on a static grid, so its idle
+# must stay silent.
+var engine_active := false
 
 var _layer_players: Array[AudioStreamPlayer] = []
 var _tire_player: AudioStreamPlayer
@@ -125,6 +129,12 @@ func setup(target: PrototypeCar) -> void:
 		_last_gear = car.gear
 
 
+func set_engine_active(on: bool) -> void:
+	engine_active = on
+	if not on:
+		_mute_all()
+
+
 func _mute_all() -> void:
 	for p in _layer_players:
 		p.volume_db = -80.0
@@ -178,7 +188,7 @@ func _layer_weight(spec: Dictionary, rpm: float) -> float:
 
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(car) or get_tree().paused:
+	if not is_instance_valid(car) or get_tree().paused or not engine_active:
 		_mute_all()
 		return
 
@@ -244,9 +254,9 @@ func _process(delta: float) -> void:
 	for w in car.wheels:
 		if not w.contact:
 			continue
-		if w.surface_name == "asphalt":
+		if w.surface_name == "asphalt" or w.surface_name == "escape_asphalt":
 			max_skid = maxf(max_skid, w.skid)
-		else:
+		elif w.surface_name == "grass" or w.surface_name == "gravel":
 			off_track = maxf(off_track, clampf(speed / 28.0, 0.0, 1.0))
 
 	var skid_target := max_skid if speed > 2.5 else 0.0

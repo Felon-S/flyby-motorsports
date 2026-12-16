@@ -155,7 +155,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	mass = mass_kg
 	collision_layer = 2
-	collision_mask = 1
+	# Collide with the world (layer 1) AND the dynamic slalom boards (layer 4).
+	# The scene already declares mask 5; overwriting it with 1 made the car
+	# pass straight through the boards with no reaction while only the board
+	# was pushed away (one-way collision).
+	collision_mask = 5
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, -0.16, 0.08)
 	continuous_cd = true
@@ -420,6 +424,7 @@ func _update_steering(delta: float) -> void:
 func _update_suspension(delta: float) -> void:
 	var up := global_basis.y.normalized()
 	for w in wheels:
+		var was_contact := w.contact
 		var from := to_global(w.attach_local)
 		var to := from - up * (max_length + w.radius)
 		var query := PhysicsRayQueryParameters3D.create(from, to, 1, _ray_exclude)
@@ -463,7 +468,14 @@ func _update_suspension(delta: float) -> void:
 
 		var compression := rest_length - w.current_length
 		w.compression = maxf(compression, 0.0)
-		var compression_velocity := (w.prev_length - w.current_length) / maxf(delta, 0.0001)
+		# While a wheel is airborne its ray length is forced to max_length.
+		# On the first frame of re-contact that synthetic droop must not be
+		# interpreted as suspension velocity: doing so produced a one-frame
+		# damper impulse of tens of kN (vs ~2.5 kN static load) on every
+		# landing/kerb hop, spiking both spring force and tire grip.
+		var compression_velocity := 0.0
+		if was_contact:
+			compression_velocity = clampf((w.prev_length - w.current_length) / maxf(delta, 0.0001), -6.0, 6.0)
 
 		var k := spring_front if w.front else spring_rear
 		var c_bump := damper_bump_front if w.front else damper_bump_rear

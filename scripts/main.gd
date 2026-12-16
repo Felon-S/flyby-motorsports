@@ -273,6 +273,9 @@ func _enter_menu() -> void:
 	_chase.set_menu_mode(true)
 	_chase.set_mode(ChaseCamera.MODE_CHASE)
 	_chase.snap_to_target()
+	# Tire marks from the finished session must not float around the menu car.
+	_skid.clear()
+	_audio.set_engine_active(false)
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
 	_hud.visible = false
@@ -304,6 +307,8 @@ func _enter_car_select() -> void:
 	_chase.set_menu_mode(false)
 	_chase.set_car_select_mode(true)
 	_chase.snap_to_target()
+	_skid.clear()
+	_audio.set_engine_active(false)
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
 	_hud.visible = false
@@ -372,6 +377,7 @@ func _start_session() -> void:
 			_touch.reset_inputs()
 		_touch.set_active(_touch_enabled())
 	_skid.clear()
+	_audio.set_engine_active(true)
 	if _track.has_method("reset_dynamic_props"):
 		_track.reset_dynamic_props()
 	_reset_session_state()
@@ -701,7 +707,14 @@ func _update_vehicle_safety(delta: float) -> void:
 		_off_track_time = maxf(_off_track_time - delta * 2.0, 0.0)
 		if _car.speed_kmh > 95.0 and not lap_invalid:
 			lap_invalid = true
-			_flash_message("1. VİRAJ ŞİKAN KESİLDİ - TUR GEÇERSİZ", 2.4)
+			# Only the Rettifilo/T2 area is the Turn 1 chicane. The Roggia
+			# apron and other paved runoff also use "escape_asphalt", so do
+			# not blame Turn 1 when the car is a kilometre away.
+			var pz := _car.global_position.z
+			if pz < -700.0 and pz > -940.0:
+				_flash_message("1. VİRAJ ŞİKAN KESİLDİ - TUR GEÇERSİZ", 2.4)
+			else:
+				_flash_message("KAÇIŞ ALANI - TUR GEÇERSİZ", 2.4)
 	elif not on_track and _car.speed_ms > 1.5:
 		_off_track_time += delta
 		if _off_track_time > 1.2:

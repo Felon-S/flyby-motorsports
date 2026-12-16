@@ -102,7 +102,9 @@ func _input(event: InputEvent) -> void:
 	var local_pos := get_global_transform_with_canvas().affine_inverse() * click_pos
 	for i in _pit_card_rects.size():
 		if _pit_card_rects[i].has_point(local_pos):
-			main.select_pit_compound(i, true)
+			# Tapping a compound card only selects it; the separate
+			# "SERVİSİ BAŞLAT" button commits the choice and starts service.
+			main.select_pit_compound(i, false)
 			get_viewport().set_input_as_handled()
 			return
 	if _pit_confirm_rect.size.x > 0.0 and _pit_confirm_rect.has_point(local_pos):
@@ -225,8 +227,11 @@ func _draw_tire_panel(pos: Vector2, panel: Vector2) -> void:
 	var y := pos.y + 20.0 * _sc
 	_text("LASTİK", Vector2(x, y), 10.5, DIM, _semi)
 	_draw_compound_badge(Vector2(x + 50.0 * _sc, y - 13.5 * _sc), _current_compound(), true)
-	_text_right("%d%%" % int(round(car.get_average_wear() * 100.0)),
-		Vector2(right_x, y), 14.0, TEXT, _num)
+	# Show remaining tire life so the headline agrees with the four wheel bars
+	# below (which also display remaining life, 100% = fresh).
+	var avg_wear := clampf(car.get_average_wear(), 0.0, 1.0)
+	_text_right("%d%%" % int(round((1.0 - avg_wear) * 100.0)),
+		Vector2(right_x, y), 14.0, _wear_color(avg_wear), _num)
 	_draw_wear_bars(Vector2(x, y + 14.0 * _sc), panel.x - 32.0 * _sc, true)
 
 

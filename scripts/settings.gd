@@ -50,6 +50,16 @@ func is_touch_enabled() -> bool:
 	return true
 
 
+func apply_audio_volume() -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	if bus < 0:
+		return
+	# 0% must be true silence, not a -60 dB whisper.
+	AudioServer.set_bus_mute(bus, master_volume <= 0.0001)
+	if master_volume > 0.0001:
+		AudioServer.set_bus_volume_db(bus, linear_to_db(clampf(master_volume, 0.0001, 1.0)))
+
+
 func apply_quality() -> void:
 	var vp := get_viewport()
 	match quality:
@@ -62,4 +72,4 @@ func apply_quality() -> void:
 		_:
 			vp.scaling_3d_scale = 1.0
 			vp.msaa_3d = Viewport.MSAA_4X
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.001)))
+	apply_audio_volume()

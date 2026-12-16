@@ -201,21 +201,33 @@ func _input(event: InputEvent) -> void:
 func _pointer_down(id: int, pos: Vector2) -> bool:
 	for item in _top_buttons():
 		if (item["rect"] as Rect2).has_point(pos):
+			# A second finger must not steal an action button that is already held.
+			if _button_pointer != -1:
+				return true
 			_button_pointer = id
 			_press_button(String(item["key"]))
 			queue_redraw()
 			return true
 	var steer := _steer_rect()
 	if steer.has_point(pos):
+		# Ignore additional fingers on a control that already owns a pointer;
+		# otherwise lifting the newer finger would zero the steering while the
+		# original finger is still held down.
+		if _steer_pointer != -1:
+			return true
 		_steer_pointer = id
 		_update_steer(pos)
 		return true
 	var pedals := _pedal_rects()
 	if pedals[0].has_point(pos):
+		if _brake_pointer != -1:
+			return true
 		_brake_pointer = id
 		_update_pedal(pos, true)
 		return true
 	if pedals[1].has_point(pos):
+		if _throttle_pointer != -1:
+			return true
 		_throttle_pointer = id
 		_update_pedal(pos, false)
 		return true
@@ -285,7 +297,7 @@ func _press_button(key: String) -> void:
 func _update_steer(pos: Vector2) -> void:
 	var rect := _steer_rect()
 	var center := rect.position.x + rect.size.x * 0.5
-	var half := rect.size.x * 0.5 - 34.0
+	var half := maxf(rect.size.x * 0.5 - 34.0, 1.0)
 	var offset := clampf(pos.x - center, -half, half)
 	_steer_target = -offset / half
 

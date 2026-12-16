@@ -700,29 +700,40 @@ func _build_rettifilo_escape() -> void:
 	_escape_centerline.clear()
 	_escape_minimap_points.clear()
 	var esc_rights: Array[Vector3] = []
+	# Lateral unit vectors are needed before the heights are chosen so we can
+	# test each escape cross-section against the main-road ribbon.
 	for k in m:
-		var u := float(k) / float(m - 1)
+		var prev_xy := samples_xz[maxi(0, k - 1)]
+		var next_xy := samples_xz[mini(m - 1, k + 1)]
+		var fwd_xz := Vector3(next_xy.x - prev_xy.x, 0.0, next_xy.y - prev_xy.y).normalized()
+		esc_rights.append(fwd_xz.cross(UP).normalized())
+	# Wherever the escape sheet still overlaps the main-road ribbon (entry and
+	# the T2 merge) it must sit BELOW the main asphalt; otherwise tyre raycasts
+	# pick the escape collider up on the normal racing line and above 95 km/h
+	# wrongly invalidate the lap as a chicane cut. A row is also lowered when
+	# either neighbour overlaps, because the quad between two rows sweeps
+	# across the road even if one of its own cross-sections clears it. Rows
+	# laterally clear of the road are raised 15 mm to stay above the runoff.
+	var overlaps: Array[bool] = []
+	for k in m:
+		var lx := samples_xz[k].x - esc_rights[k].x * samples_hw[k]
+		var lz := samples_xz[k].y - esc_rights[k].z * samples_hw[k]
+		var rx := samples_xz[k].x + esc_rights[k].x * samples_hw[k]
+		var rz := samples_xz[k].y + esc_rights[k].z * samples_hw[k]
+		overlaps.append(_row_overlaps_main_road(Vector2(lx, lz), Vector2(rx, rz)))
+	for k in m:
 		var base_y := _t1_zone_y_at_z(samples_xz[k].y, idx_entry, idx_exit)
-		# Tuck 4 mm under main asphalt at entry/exit overlap to prevent any lip
-		# or Z-fighting, rising smoothly to +0.015 m over the runoff zone.
-		var y_off := 0.015
-		if u < 0.16:
-			y_off = -0.004
-		elif u < 0.24:
-			y_off = lerpf(-0.004, 0.015, smoothstep(0.16, 0.24, u))
-		elif u > 0.94:
-			y_off = -0.004
-		elif u > 0.84:
-			y_off = lerpf(0.015, -0.004, smoothstep(0.84, 0.94, u))
+		var near_overlap := overlaps[k]
+		if k > 0 and overlaps[k - 1]:
+			near_overlap = true
+		if k < m - 1 and overlaps[k + 1]:
+			near_overlap = true
+		# 35 mm below the local base height also absorbs the small elevation
+		# difference between the escape profile and the actual road mesh.
+		var y_off := -0.035 if near_overlap else 0.015
 		_escape_centerline.append(Vector3(samples_xz[k].x, base_y + y_off, samples_xz[k].y))
 		if k % 2 == 0 or k == m - 1:
 			_escape_minimap_points.append(samples_xz[k])
-
-	for k in m:
-		var prev_p := _escape_centerline[maxi(0, k - 1)]
-		var next_p := _escape_centerline[mini(m - 1, k + 1)]
-		var fwd := Vector3(next_p.x - prev_p.x, 0.0, next_p.z - prev_p.z).normalized()
-		esc_rights.append(fwd.cross(UP).normalized())
 
 	# 1) Paved Escape Road mesh + collision (surface_grip = 0.96, surface_type = "escape_asphalt").
 	var st := SurfaceTool.new()
@@ -948,6 +959,20 @@ func _sample_polyline_x_at_z(pts: Array[Vector3], z: float, fallback_y: float) -
 	return Vector3(-16.5, fallback_y, z)
 
 
+func _row_overlaps_main_road(left_xz: Vector2, right_xz: Vector2) -> bool:
+	# True when the escape cross-section touches any part of the main-road
+	# ribbon (HALF_WIDTH each side of the centerline). A 0.45 m safety margin
+	# makes the transition row conservative so no triangle corner peeks above
+	# the main asphalt while its footprint still overlaps the road.
+	var limit := HALF_WIDTH + 0.45
+	for i in range(0, centerline.size(), 2):
+		var c := Vector2(centerline[i].x, centerline[i].z)
+		var closest := Geometry2D.get_closest_point_to_segment(c, left_xz, right_xz)
+		if c.distance_to(closest) < limit:
+			return true
+	return false
+
+
 func _build_green_runoff_island(samples_xz: Array[Vector2], samples_hw: Array[float],
 		esc_rights: Array[Vector3]) -> void:
 	# Fill the island between the escape road's right edge and the main track's
@@ -977,9 +1002,11 @@ func _build_green_runoff_island(samples_xz: Array[Vector2], samples_hw: Array[fl
 		if trk_l.x <= esc_r.x + 0.15:
 			prev_valid = false
 			continue
-		# Keep island tucked 5 mm below road edges so there is zero Z-fighting or bump.
-		var cur_esc_r := Vector3(esc_r.x - 0.15, esc_r.y - 0.005, esc_r.z)
-		var cur_trk_l := Vector3(trk_l.x + 0.15, trk_l.y - 0.005, trk_l.z)
+		# Keep the island well below both road surfaces. 5 mm was not enough:
+		# on the curved T1 apex the straight quad chords crossed the inside of
+		# the road ribbon and the island became the top collider there.
+		var cur_esc_r := Vector3(esc_r.x - 0.15, esc_r.y - 0.04, esc_r.z)
+		var cur_trk_l := Vector3(trk_l.x + 0.15, trk_l.y - 0.04, trk_l.z)
 
 		if prev_valid:
 			var v0 := float(k - 1) * 0.4
@@ -1673,9 +1700,12 @@ func _build_scenery() -> void:
 		garage_shape.set_meta("surface_type", "wall")
 		var gs := CollisionShape3D.new()
 		var gbox := BoxShape3D.new()
-		gbox.size = Vector3(9.2, 7.5, 10.4)
+		# Match the visible garage mesh (world x -27.9..-17.3, y 0..9.08).
+		# The old box was shifted 3.8 m behind the building, leaving the front
+		# 4.5 m non-solid so cars could drive into the visible door.
+		gbox.size = Vector3(10.6, 9.1, 10.3)
 		gs.shape = gbox
-		gs.position = Vector3(PIT_GARAGE_X - 3.8, y + 3.75, z)
+		gs.position = Vector3(PIT_GARAGE_X, y + 4.55, z)
 		garage_shape.add_child(gs)
 		add_child(garage_shape)
 
@@ -2119,7 +2149,9 @@ func _build_gantry() -> void:
 	title.modulate = Color(0.95, 0.97, 1.0)
 	title.outline_size = 18
 	title.outline_modulate = Color(0.01, 0.02, 0.03)
-	title.position = Vector3(0, y + 6.55, 0.66)
+	# Keep the title panel clear of the top row of start lamps (bottom edge
+	# was at 5.33 in gantry space while that row spans 5.24-5.56).
+	title.position = Vector3(0, y + 6.92, 0.66)
 	gantry.add_child(title)
 
 	var subtitle := Label3D.new()
@@ -2128,14 +2160,14 @@ func _build_gantry() -> void:
 	subtitle.font_size = 44
 	subtitle.pixel_size = 0.006
 	subtitle.modulate = Color(1.0, 0.45, 0.1)
-	subtitle.position = Vector3(0, y + 5.95, 0.67)
+	subtitle.position = Vector3(0, y + 6.32, 0.67)
 	gantry.add_child(subtitle)
 
 	var panel := MeshInstance3D.new()
 	var panel_mesh := BoxMesh.new()
 	panel_mesh.size = Vector3(10.4, 1.9, 0.18)
 	panel.mesh = panel_mesh
-	panel.position = Vector3(0, y + 6.28, 0.55)
+	panel.position = Vector3(0, y + 6.66, 0.55)
 	panel.material_override = _simple_material(Color(0.015, 0.02, 0.03), 0.1, 0.4)
 	gantry.add_child(panel)
 
@@ -2355,7 +2387,9 @@ func get_start_lights_ready() -> bool:
 # Pit queries (used by the race director and HUD)
 # ---------------------------------------------------------------------------
 func is_in_pit_lane(pos: Vector3) -> bool:
-	return pos.x < -6.9 and pos.x > -18.0 and pos.z < PIT_Z_ENTRY - 20.0 and pos.z > PIT_Z_EXIT + 5.0
+	# Use the real pit-lane extents (entry taper z=380 .. exit z=-620). The old
+	# 360/-615 box dropped the first 20 m and last 5 m of the lane.
+	return pos.x < -6.0 and pos.x > -18.0 and pos.z < PIT_Z_ENTRY and pos.z > PIT_Z_EXIT
 
 
 func pit_box_index(pos: Vector3) -> int:

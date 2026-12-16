@@ -53,6 +53,7 @@ var _settings_panel: PanelContainer
 var _volume_label: Label
 var _volume_slider: HSlider
 var _settings_tween: Tween
+var _camera_choice_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -423,7 +424,7 @@ func _build_settings() -> void:
 	box.add_child(_choice_row("KAMERA", ["TAKİP", "KAPUT", "KOKPİT"], Settings.camera_mode,
 		func(value: int) -> void:
 			Settings.camera_mode = value
-			Settings.save_settings()))
+			Settings.save_settings(), "camera"))
 
 	box.add_child(_divider())
 	box.add_child(_section_header("SES"))
@@ -463,7 +464,7 @@ func _section_header(title: String) -> Label:
 	return FlybyUI.text_label(title, 12, FlybyUI.ACCENT, FlybyUI.semibold())
 
 
-func _choice_row(caption: String, options: Array, current: int, callback: Callable) -> HBoxContainer:
+func _choice_row(caption: String, options: Array, current: int, callback: Callable, track_as: String = "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var label := FlybyUI.text_label(caption, 14, FlybyUI.DIM, FlybyUI.semibold())
@@ -488,6 +489,8 @@ func _choice_row(caption: String, options: Array, current: int, callback: Callab
 		group.add_child(button)
 		buttons.append(button)
 	_highlight_choice(buttons, current)
+	if track_as == "camera":
+		_camera_choice_buttons = buttons
 	return row
 
 
@@ -499,11 +502,13 @@ func _highlight_choice(buttons: Array[Button], active: int) -> void:
 			button.add_theme_stylebox_override("hover", FlybyUI.button_style(Color(1.0, 0.45, 0.14), FlybyUI.ACCENT))
 			button.add_theme_color_override("font_color", Color(0.06, 0.03, 0.015))
 			button.add_theme_color_override("font_hover_color", Color(0.06, 0.03, 0.015))
+			button.add_theme_color_override("font_focus_color", Color(0.06, 0.03, 0.015))
 		else:
 			button.remove_theme_stylebox_override("normal")
 			button.remove_theme_stylebox_override("hover")
 			button.remove_theme_color_override("font_color")
 			button.remove_theme_color_override("font_hover_color")
+			button.remove_theme_color_override("font_focus_color")
 
 
 func _divider() -> ColorRect:
@@ -522,6 +527,7 @@ func _hint(text: String) -> Label:
 func _on_volume_changed(value: float) -> void:
 	Settings.master_volume = value
 	_volume_label.text = "%d%%" % int(round(value * 100.0))
+	Settings.apply_audio_volume()
 	Settings.save_settings()
 
 
@@ -532,6 +538,14 @@ func _set_settings_visible(on: bool) -> void:
 	if _garage_card:
 		_garage_card.visible = not on
 	if on:
+		# The camera can also be switched from the in-race KAMERA button, so
+		# re-sync the modal's highlighted option from the saved setting.
+		if not _camera_choice_buttons.is_empty():
+			_highlight_choice(_camera_choice_buttons, clampi(int(Settings.camera_mode), 0, 2))
+		if _volume_slider:
+			_volume_slider.set_value_no_signal(clampf(Settings.master_volume, 0.0, 1.0))
+		if _volume_label:
+			_volume_label.text = "%d%%" % int(round(Settings.master_volume * 100.0))
 		_settings_dim.modulate.a = 0.0
 		_settings_tween = create_tween()
 		_settings_tween.tween_property(_settings_dim, "modulate:a", 1.0, 0.16).set_ease(Tween.EASE_OUT)

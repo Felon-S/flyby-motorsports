@@ -232,4 +232,7 @@ static func make_button(text: String, primary: bool = false) -> Button:
 		button.add_theme_color_override("font_color", Color(0.055, 0.03, 0.015))
 		button.add_theme_color_override("font_hover_color", Color(0.05, 0.02, 0.0))
 		button.add_theme_color_override("font_pressed_color", Color.WHITE)
+		# Keep the CTA label dark when the button owns keyboard focus (the
+		# shared theme's focus colour is white, which washed out on orange).
+		button.add_theme_color_override("font_focus_color", Color(0.055, 0.03, 0.015))
 	return button

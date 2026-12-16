@@ -58,6 +58,13 @@ func add_orbit_yaw(delta_rad: float) -> void:
 	_menu_angle += delta_rad
 
 
+func _is_shake_enabled() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	if settings and "shake" in settings:
+		return bool(settings.shake)
+	return true
+
+
 func snap_to_target() -> void:
 	_initialized = false
 	_roll = 0.0
@@ -153,7 +160,11 @@ func _update_chase(delta: float, speed: float) -> void:
 	flat_forward = flat_forward.normalized()
 
 	var vel_dir := Vector3(target.linear_velocity.x, 0.0, target.linear_velocity.z)
-	if vel_dir.length() > 4.0:
+	# Only lean the chase view toward the travel direction when moving forward.
+	# In reverse the velocity points at the camera; blending toward it would
+	# swing the camera around the side of the car while backing up.
+	var forward_speed := target.linear_velocity.dot(-target.global_basis.z)
+	if vel_dir.length() > 4.0 and forward_speed > 1.0:
 		flat_forward = flat_forward.lerp(vel_dir.normalized(), clampf(speed / 80.0, 0.0, 0.55)).normalized()
 
 	var distance := 5.8 + clampf(speed * 0.045, 0.0, 2.4)
@@ -177,6 +188,13 @@ func _update_chase(delta: float, speed: float) -> void:
 		_look_target = look
 		_initialized = true
 	else:
+		# Velocity feed-forward: carry the smoothed camera along with the car
+		# before applying the spring. Without this the camera falls further
+		# behind the faster the car goes (at ~170 km/h it trailed ~15.6 m
+		# instead of the intended ~8 m and the car shrank to a speck).
+		var travel := target.linear_velocity * delta
+		_cam_pos += travel
+		_look_target += travel
 		_cam_pos = _cam_pos.lerp(desired, pos_lerp)
 		_look_target = _look_target.lerp(look, look_lerp)
 
@@ -187,7 +205,11 @@ func _update_chase(delta: float, speed: float) -> void:
 		if w.contact and w.surface_name == "grass":
 			shake += 0.045 * clampf(speed / 25.0, 0.0, 1.0)
 			break
-	_cam_pos += Vector3(
+	if not _is_shake_enabled():
+		shake = 0.0
+	# The shake offset is applied to the frame's view position only; it must
+	# not accumulate inside the persistent smoothed _cam_pos.
+	var view_pos := _cam_pos + Vector3(
 		sin(_time * 43.0) * shake,
 		sin(_time * 37.0 + 1.7) * shake,
 		sin(_time * 31.0 + 2.2) * shake * 0.5
@@ -196,7 +218,7 @@ func _update_chase(delta: float, speed: float) -> void:
 	var target_roll := clampf(-target.steer_input * clampf(speed / 70.0, 0.0, 1.0) * 0.035, -0.035, 0.035)
 	_roll = lerpf(_roll, target_roll, 1.0 - exp(-5.0 * delta))
 
-	look_at_from_position(_cam_pos, _look_target, Vector3.UP)
+	look_at_from_position(view_pos, _look_target, Vector3.UP)
 	rotate_object_local(Vector3(0, 0, 1), _roll)
 
 	var target_fov := 68.0 + clampf(speed / 85.0, 0.0, 1.0) * 18.0
@@ -210,8 +232,10 @@ func _update_hood(delta: float) -> void:
 	var xform := target.global_transform
 	_cam_pos = xform * Vector3(0.0, 0.57, -0.28)
 	var look := xform * Vector3(0.0, 0.52, -14.0)
-	_cam_pos += Vector3(sin(_time * 52.0), cos(_time * 47.0), 0.0) * clampf(target.speed_ms / 100.0, 0.0, 0.01)
-	look_at_from_position(_cam_pos, look, xform.basis.y.normalized())
+	var hood_pos := _cam_pos
+	if _is_shake_enabled():
+		hood_pos += Vector3(sin(_time * 52.0), cos(_time * 47.0), 0.0) * clampf(target.speed_ms / 100.0, 0.0, 0.01)
+	look_at_from_position(hood_pos, look, xform.basis.y.normalized())
 	var target_fov := 76.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 6.0
 	_fov = target_fov if delta <= 0.0 else lerpf(_fov, target_fov, 1.0 - exp(-8.0 * delta))
 	fov = _fov
@@ -223,10 +247,11 @@ func _update_cockpit(delta: float) -> void:
 	var look := xform * Vector3(-0.33, 0.35, -24.0)
 	# Small head movement from lateral load and road vibration.
 	var lateral := clampf(target.lat_accel / 9.81, -1.6, 1.6)
-	eye += xform.basis.x * (-lateral * 0.006)
-	eye += xform.basis.y * (sin(_time * 47.0) * clampf(target.speed_ms / 180.0, 0.0, 0.006))
+	if _is_shake_enabled():
+		eye += xform.basis.x * (-lateral * 0.006)
+		eye += xform.basis.y * (sin(_time * 47.0) * clampf(target.speed_ms / 180.0, 0.0, 0.006))
 	look_at_from_position(eye, look, xform.basis.y.normalized())
-	var roll := clampf(-lateral * 0.010, -0.03, 0.03)
+	var roll := clampf(-lateral * 0.010, -0.03, 0.03) if _is_shake_enabled() else 0.0
 	rotate_object_local(Vector3(0, 0, 1), roll)
 	var target_fov := 78.0 + clampf(target.speed_ms / 85.0, 0.0, 1.0) * 7.0
 	_fov = target_fov if delta <= 0.0 else lerpf(_fov, target_fov, 1.0 - exp(-8.0 * delta))

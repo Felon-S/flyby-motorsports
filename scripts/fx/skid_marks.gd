@@ -58,7 +58,8 @@ func _physics_process(_delta: float) -> void:
 	var car_forward := -_car.global_basis.z
 	for i in 4:
 		var w: PrototypeCar.WheelState = _car.wheels[i]
-		var making_marks: bool = w.contact and w.skid > 0.12 and w.surface_name == "asphalt" and _car.speed_ms > 1.5
+		var paved_surface: bool = w.surface_name == "asphalt" or w.surface_name == "escape_asphalt"
+		var making_marks: bool = w.contact and w.skid > 0.12 and paved_surface and _car.speed_ms > 1.5
 		if not making_marks:
 			_active[i] = false
 			continue
