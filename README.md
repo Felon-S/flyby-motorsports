@@ -66,7 +66,7 @@ mobil kumanda içerir.
 # Fizik otomatik testi (hız, vites, süspansiyon, lastik)
 godot --headless --path . -- --autotest
 
-# QA sondası: pist yüzeyleri (kaçış yolu kaplaması), çarpışma maskesi ve süspansiyon inişi
+# QA sondası: pist yüzeyleri, 3 şeritte tam tur lastik teması (2898 konum), çarpışma maskesi ve süspansiyon inişi (~53 sn)
 godot --headless --path . res://tests/qa_probe.tscn
 
 # Ekran görüntüleri (res://screenshot.png veya --out=<dosya>)
@@ -117,7 +117,8 @@ tests/qa_probe.gd  başsız QA sondası (pist yüzeyi, çarpışma maskesi, süs
 ## Ayar ve notlar
 
 - Grafik kalitesi anında viewport/MSAA ve 3D ölçeğini değiştirir; tribün
-  sayısı gibi sahne üretimi bir sonraki açılışta uygulanır.
+  sayısı ve ağaç yoğunluğu (Düşük 70 / Orta 120 / Yüksek 170) bir sonraki
+  açılışta uygulanır.
 - En iyi tur süresi `user://flyby_records.cfg`, ayarlar
   `user://flyby_settings.cfg` dosyasında saklanır.
 - Fizik 120 Hz'de çalışır (`common/physics_ticks_per_second=120`).

@@ -1577,7 +1577,9 @@ func _build_paddock() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	_add_static_surface("Paddock", faces, 0.9, "asphalt")
+	# Keep the paddock behind the pit wall distinct from the racing surface:
+	# tagging it "asphalt" made track-limits logic treat it as on-track.
+	_add_static_surface("Paddock", faces, 0.9, "paddock")
 
 
 func _pit_source_index(k: int) -> int:
@@ -1842,7 +1844,14 @@ func _build_trees() -> void:
 	var positions: Array[Vector3] = []
 	var placed := 0
 	var attempts := 0
-	while placed < 170 and attempts < 1800:
+	# Scene density follows the saved quality profile (applied on next launch,
+	# like the grandstand count).
+	var quality: int = 1
+	var settings_node := get_node_or_null("/root/Settings")
+	if settings_node and "quality" in settings_node:
+		quality = int(settings_node.quality)
+	var target_trees: int = [70, 120, 170][clampi(quality, 0, 2)]
+	while placed < target_trees and attempts < 1800:
 		attempts += 1
 		var idx := rng.randi_range(0, centerline.size() - 1)
 		if _is_main_straight_index(idx) or _is_t1_escape_wall_gap(idx) or _roggia_apron_extra(idx) > 0.0:

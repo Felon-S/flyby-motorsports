@@ -17,6 +17,7 @@ func _ready() -> void:
 
 	_probe_track_surfaces(m)
 	_probe_car_mask(m)
+	await _probe_driving_line(m)
 	await _probe_landing(m)
 
 	if _failed:
@@ -99,6 +100,56 @@ func _probe_car_mask(m: Node) -> void:
 	print("QA_MASK car_collision_mask=", mask, " boards_layer=4 collide=", (mask & 4) != 0)
 	if (mask & 4) == 0:
 		_failed = true
+
+
+func _probe_driving_line(m: Node) -> void:
+	# Drive the real car model along the whole racing line, in three lanes
+	# (left edge of the ideal line, centre, right), and check what surface each
+	# of its four tyre rays sees. This catches colliders that a single vertical
+	# probe misses (e.g. T1 escape asphalt covering the normal line).
+	var tr = m._track
+	var car = m._car
+	m._start_session()
+	m._begin_race()
+	m.race_active = false
+	await get_tree().physics_frame
+	var n: int = tr.centerline.size()
+	var bad: Array = []
+	var no_contact: Array = []
+	var lanes := [-2.0, 0.0, 2.0]
+	var tested := 0
+	var step := 3
+	for i in range(0, n, step):
+		var s: Vector3 = tr.centerline[i]
+		var t: Vector3 = tr.tangents[i]
+		var r: Vector3 = tr.right_vectors[i]
+		var fwd := Vector3(t.x, 0.0, t.z).normalized()
+		var right := fwd.cross(Vector3.UP).normalized()
+		for off in lanes:
+			var p: Vector3 = s + r * float(off)
+			var xf := Transform3D(Basis(right, Vector3.UP, -fwd), Vector3(p.x, s.y + 0.64, p.z))
+			car.place_at(xf)
+			m._track_index = i
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			tested += 1
+			for wi in range(car.wheels.size()):
+				var w = car.wheels[wi]
+				if not w.contact:
+					if no_contact.size() < 24:
+						no_contact.append([i, snappedf(s.z, 0.1), float(off), wi])
+					continue
+				if w.surface_name != "asphalt" and w.surface_name != "kerb":
+					if bad.size() < 40:
+						bad.append([i, snappedf(s.z, 0.1), float(off), wi, w.surface_name])
+	print("QA_LINE placements=", tested, " lanes=", lanes, " step=", step, " bad_wheel_contacts=", bad.size(), " no_contact=", no_contact.size())
+	print("QA_LINE bad_first=", bad.slice(0, 20))
+	print("QA_LINE nocontact_first=", no_contact.slice(0, 12))
+	if not bad.is_empty() or not no_contact.is_empty():
+		print("QA_LINE FAIL")
+		_failed = true
+	else:
+		print("QA_LINE OK: full lap, all four tyres on asphalt/kerb in every sampled pose")
 
 
 func _probe_landing(m: Node) -> void:

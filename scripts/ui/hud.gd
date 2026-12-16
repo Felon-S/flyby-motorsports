@@ -416,6 +416,12 @@ func _draw_minimap(pos: Vector2, panel: Vector2) -> void:
 # Cockpit dashboard
 # ---------------------------------------------------------------------------
 func _draw_cockpit(w: float, h: float) -> void:
+	# Centre the instrument cluster in the gap between the touch steering pad
+	# (left) and the two pedals (right). Centring on w*0.5 put the lap time and
+	# compound badge underneath the steering pad and the rim under the pad edge.
+	var free_left := 26.0 + minf(600.0, w * 0.42)
+	var free_right := w - 26.0 - 216.0 - 16.0
+	var cx := (free_left + free_right) * 0.5
 	var top := h - (206.0 if not _compact else 226.0) * _sc
 	var segments := 26
 	var edge := PackedVector2Array()
@@ -435,7 +441,7 @@ func _draw_cockpit(w: float, h: float) -> void:
 		draw_line(Vector2(0, ly), Vector2(w, ly - 6.0 * _sc), Color(1, 1, 1, 0.018), 1.0)
 
 	# Steering rim.
-	var wheel_center := Vector2(w * 0.5, h + 40.0 * _sc)
+	var wheel_center := Vector2(cx, h + 40.0 * _sc)
 	var wheel_radius := 198.0 * _sc
 	draw_arc(wheel_center, wheel_radius, PI, TAU, 72, Color(0.085, 0.10, 0.125, 1.0), 19.0 * _sc, true)
 	draw_arc(wheel_center, wheel_radius - 10.0 * _sc, PI, TAU, 72, Color(1, 1, 1, 0.07), 1.6 * _sc, true)
@@ -445,13 +451,12 @@ func _draw_cockpit(w: float, h: float) -> void:
 		var gp := wheel_center + Vector2(cos(ang), sin(ang)) * wheel_radius
 		draw_circle(gp, 9.0 * _sc, Color(0.16, 0.18, 0.21, 1.0))
 		draw_arc(gp, 9.0 * _sc, 0.0, TAU, 18, Color(ACCENT, 0.55), 2.0 * _sc, true)
-	draw_rect(Rect2(w * 0.5 - 2.0 * _sc, wheel_center.y - wheel_radius - 9.0 * _sc,
+	draw_rect(Rect2(cx - 2.0 * _sc, wheel_center.y - wheel_radius - 9.0 * _sc,
 		4.0 * _sc, 18.0 * _sc), ACCENT)
-	var hub := Rect2(w * 0.5 - 74.0 * _sc, h - 92.0 * _sc, 148.0 * _sc, 70.0 * _sc)
+	var hub := Rect2(cx - 74.0 * _sc, h - 92.0 * _sc, 148.0 * _sc, 70.0 * _sc)
 	draw_rect(hub, Color(0.035, 0.045, 0.058, 1.0))
 	draw_rect(hub, Color(1, 1, 1, 0.06), false, 1.0)
 
-	var cx := w * 0.5
 	var rpm_ratio := clampf(car.rpm / maxf(car.redline_rpm, 1.0), 0.0, 1.0)
 	var bar := Rect2(cx - 150.0 * _sc, h - 196.0 * _sc, 300.0 * _sc, 8.0 * _sc)
 	for i in 18:
