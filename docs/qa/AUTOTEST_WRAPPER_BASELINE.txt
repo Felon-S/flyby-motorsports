@@ -1,0 +1,54 @@
+# --autotest baseline — başsız sarmalayıcı ile bağımsız çalıştırma
+# Tarih: 2026-12-18 (Europe/Istanbul)
+# Worktree: default-workspace/wt-qa, dal gelistirme/qa, commit edff1f9
+# Komut (godot_run_headless): project_path=wt-qa scene="tests/autotest_wrapper.tscn" timeout_ms=45000 -> exit_code=0
+#
+# Yöntem: godot_run_headless kullanıcı argümanı geçirmediği için tests/autotest_wrapper.gd,
+# üretim scripts/main.gd'yi DEĞİŞTİRMEDEN önce main.tscn'i normal (menü) kurar, ardından
+# main.gd'nin --autotest dalındaki aynı alanları/metotları çağırır (_autotest=true,
+# _start_session(), _begin_race(), _test_start_pos...). main._process içindeki
+# _process_autotest ve _finish_autotest üretim kodu aynen çalışır ve çıkış kodunu main verir.
+# Bu, gerçek "--autotest" CLI bayrağıyla _ready içindeki autotest dalına girmenin değil,
+# aynı test mantığının başsız koşumudur (dürüstlük notu).
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+AUTOTEST_WRAPPER: main._autotest initially=false phase=0
+AUTOTEST_WRAPPER: ayni _process_autotest/_finish_autotest mantigi baslatildi (uretim main.gd degismedi)
+AUTOTEST t= 0.5  hız=  12.4 km/h  rpm=3320  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 15.4)
+AUTOTEST t= 1.0  hız=  30.5 km/h  rpm=2599  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 12.4)
+AUTOTEST t= 1.5  hız=  47.5 km/h  rpm=4230  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 6.9)
+AUTOTEST t= 2.0  hız=  63.5 km/h  rpm=5884  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -0.8)
+AUTOTEST t= 2.5  hız=  79.1 km/h  rpm=7283  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -10.7)
+AUTOTEST t= 3.0  hız=  89.3 km/h  rpm=5933  vites= 2  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -22.4)
+AUTOTEST t= 3.5  hız= 103.3 km/h  rpm=6805  vites= 2  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -35.8)
+AUTOTEST t= 4.0  hız= 114.8 km/h  rpm=7526  vites= 2  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -51.0)
+AUTOTEST t= 4.5  hız= 119.4 km/h  rpm=6129  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -67.1)
+AUTOTEST t= 5.0  hız= 127.4 km/h  rpm=6528  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -84.3)
+AUTOTEST t= 5.5  hız= 105.5 km/h  rpm=5385  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -100.6)
+AUTOTEST t= 6.0  hız=  82.0 km/h  rpm=4219  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -113.6)
+AUTOTEST t= 6.5  hız=  60.2 km/h  rpm=3145  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -123.4)
+AUTOTEST t= 7.0  hız=  40.8 km/h  rpm=3391  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -130.3)
+AUTOTEST t= 7.5  hız=  47.9 km/h  rpm=4444  vites= 1  teker=4  yan=1.12 g  aşınma=  0%  konum=(1.0, 0.6, -136.4)
+AUTOTEST t= 8.0  hız=  53.0 km/h  rpm=4999  vites= 1  teker=4  yan=1.10 g  aşınma=  0%  konum=(4.6, 0.6, -142.3)
+AUTOTEST t= 8.5  hız=  57.3 km/h  rpm=5757  vites= 1  teker=4  yan=0.56 g  aşınma=  0%  konum=(10.6, 0.5, -147.3)
+AUTOTEST t= 9.0  hız=  17.6 km/h  rpm=4984  vites= 1  teker=4  yan=0.32 g  aşınma=  0%  konum=(13.4, 0.4, -150.7)
+AUTOTEST t= 9.5  hız=  10.4 km/h  rpm=4763  vites= 1  teker=4  yan=0.06 g  aşınma=  1%  konum=(13.1, 0.5, -152.6)
+AUTOTEST t=10.0  hız=   3.8 km/h  rpm=4492  vites= 1  teker=4  yan=0.17 g  aşınma=  2%  konum=(13.3, 0.5, -153.5)
+AUTOTEST t=10.5  hız=   0.2 km/h  rpm=1167  vites= 1  teker=4  yan=0.01 g  aşınma=  2%  konum=(13.4, 0.4, -153.5)
+AUTOTEST t=11.0  hız=   0.0 km/h  rpm=1101  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(13.4, 0.4, -153.5)
+AUTOTEST t=11.5  hız=   0.0 km/h  rpm=1100  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(13.4, 0.4, -153.5)
+AUTOTEST t=12.0  hız=   0.0 km/h  rpm=1100  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(13.4, 0.4, -153.5)
+AUTOTEST özet: max_hız=127.6 km/h  max_rpm=7568  min_rpm=1100  vitesler=[1, 2, 3]  max_temas=4/4  mesafe=170.1 m  tur_süresi=12.00 s  yan=9.17 g  aşınma=2%
+AUTOTEST tekerlek yükü: FL:2330N FR:2301N RL:2601N RR:2575N
+AUTOTEST PASS
+
+# stderr: WARNING: 21 ObjectDB instances were leaked at exit / ERROR: 10 resources still in use at exit (zararsız kapanış).
+#
+# ZAYIFLIK KANITI (aynı çıktıdan):
+# - t=8.5'te konum x=10.6 m (pist yarı genişliği 5.8 m; araç çoktan pist dışı çimde).
+# - t=9.0'da hız 57.3 -> 17.6 km/h (duvara/çime çarpma), t=10.5'te 0.2 km/h; son konum (13.4, 0.4, -153.5).
+# - Bitişte current_lap hâlâ 1; tur tamamlanmadı; max_lat_g=9.17 g car.gd'deki ±90 m/s² clamp'inin tavana vurması.
+# - Buna rağmen main.gd:925-932 kontrolleri (maks hız, maks temas, vites sayısı, maks mesafe, sonlu matematik,
+#   current_lap_time>5) geçtiği için AUTOTEST PASS veriyor. Duvar/pist dışı/tur tamamlama kontrolü yok.
