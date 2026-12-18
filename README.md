@@ -134,6 +134,7 @@ Son doğrulama özeti (ayrıntılar `docs/qa/`):
 | `tests/test_driver_profile.tscn` | **PASS** — 14/14 başarım, kayıt/yükleme, tekrar/tetikleme kuralları |
 | `tests/lap_driver.tscn` | **PASS** — gerçek 120 Hz fizikle temiz tur: 118.653 s, maks 278.5 km/h, 0 ihlal, 0 duvar teması (önceki sürüm 146.361 s / 172.9 km/h tavan) |
 | `tests/autotest_wrapper.tscn` | AUTOTEST PASS (eski zayıf test; aracı duvara/çime sürüp 0 km/h ile bitirebiliyor — asıl regresyon kapısı `lap_driver`) |
+| `tests/final_window_probe.tscn` (gerçek pencere) | **64 PASS / 0 FAIL** — menü sinyaliyle YARIŞ grid rollout (hayalet tur yok), SIRALAMA `monza_lmh`, iki TRELLIS araçta hood kamera parlaklığı (RGB 89.09 / 84.45), tüm `AudioDirector` geçişleri, 5 RenderDirector presetleri (`docs/qa/FINAL_DOGRULAMA.md`) |
 
 ```bash
 # Ekran görüntüsü modları (res://screenshot.png veya --out=<dosya>)

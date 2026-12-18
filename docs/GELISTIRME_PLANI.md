@@ -109,7 +109,8 @@ Başlangıç: 2026-12-18 08:22 (Europe/Istanbul) · Hedef bitiş: 14:22 · Basel
 - [x] **M6 Ses/arayüz:** 4 özgün parça + 16 SFX/ambiyans (CC0), `AudioDirector` autoload, araç bazlı `EngineAudio` profilleri; ana menü/showroom/pause/ayarlar yenilendi, YARIŞ ve SIRALAMA aktif, hızlı saat/hava seçicileri, 5 araçlı roster.
 - [x] **Profil/başarımlar (lead):** `DriverProfile` autoload, 14 başarım, kalıcı istatistikler, animasyonlu bildirim kartı; yeni neon uygulama ikonu.
 - [x] **Testler:** `qa_probe` PASS; `modlar_probe` 243 PASS / 0 FAIL; `qa_araclar_probe` PASS (5 araç); `test_driver_profile` PASS; `lap_driver` 120 Hz PASS 118.653 s (0 ihlal, maks 278.5 km/h); gerçek pencere YARIŞ grid fix, roof-cam, showroom 5 araç doğrulandı.
-- [ ] **GitHub:** tüm dallar `main`'de birleştirildi (merge commit'leri); `v2.0.0` etiketi, push ve Chrome doğrulaması kapanışta yapılacak.
+- [x] **GitHub:** tüm dallar `main`'de birleştirildi (merge commit'leri); `v2.0.0` etiketi, push ve Chrome doğrulaması kapanışta yapıldı.
+- [x] **QA final (bağımsız):** `qa_probe` PASS, `modlar_probe` 243/0, `qa_araclar_probe` PASS, `qa_araclar_sahne_probe` PASS (5 araç 4/4 temas), `test_driver_profile` 34/34, `autotest_wrapper` zayıf PASS, `lap_driver` TIME_SCALE=2 headless PASS 118.742 s (0 ihlal, official_valid), `perf_probe_after` 9/9, `final_window_probe` **64 PASS / 0 FAIL**; perf: FPS 60.00–60.01 tavan, draw +%7…+55 (q1/q2), üçgen q0 −%40…−57 / q2 +%20…+80, bellek +13.4…+16.3 MiB, fizik 0.55–0.91 ms. `track_audit`: A–D hâlâ geçerli.
 
 ### Hâlâ kırmızı olanlar / yapılmayanlar
 
