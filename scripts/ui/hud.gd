@@ -79,6 +79,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or get_tree().paused or not is_instance_valid(main):
 		return
+	if main.has_method("is_results_open") and main.is_results_open():
+		return
 	if not (main.in_pit_lane or main.pit_awaiting_choice or main.pit_service_active):
 		return
 	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -143,17 +145,24 @@ func _draw() -> void:
 		return
 	if size.x < 10.0 or size.y < 10.0:
 		return
+	if main.has_method("is_results_open") and main.is_results_open():
+		return
 	_sc = clampf(size.y / 900.0, 0.55, 2.0)
 	_compact = true
 	var w := size.x
 	var h := size.y
 	var m := 22.0 * _sc
+	var mode := String(main.get("game_mode"))
+	var race_extra := 30.0 * _sc if mode == "race" else 0.0
 
-	_draw_lap_panel(Vector2(m, m), Vector2(330.0 * _sc, 158.0 * _sc))
+	_draw_lap_panel(Vector2(m, m), Vector2(330.0 * _sc, 158.0 * _sc + race_extra))
 	var map_size := 176.0 * _sc
 	_draw_minimap(Vector2(w - m - map_size, m), Vector2(map_size, map_size))
+	_draw_ers_panel(Vector2(w - m - map_size, m + map_size + 10.0 * _sc), Vector2(map_size, 58.0 * _sc))
+	if mode == "time_attack":
+		_draw_ta_panel(w)
 
-	_draw_tire_panel(Vector2(m, m + 168.0 * _sc), Vector2(280.0 * _sc, 114.0 * _sc))
+	_draw_tire_panel(Vector2(m, m + 168.0 * _sc + race_extra), Vector2(280.0 * _sc, 114.0 * _sc))
 	if main.camera_mode != 2:
 		_draw_compact_cluster(Vector2(w * 0.5 - 152.0 * _sc, h - 150.0 * _sc), Vector2(304.0 * _sc, 126.0 * _sc))
 	else:
@@ -180,22 +189,59 @@ func _panel(pos: Vector2, panel: Vector2, accent: Color = ACCENT) -> void:
 
 func _draw_lap_panel(pos: Vector2, panel: Vector2) -> void:
 	_panel(pos, panel)
+	var mode := String(main.get("game_mode"))
 	var x := pos.x + 18.0 * _sc
 	var right_x := pos.x + panel.x - 18.0 * _sc
+	var gaps: Dictionary = {}
 
 	# Header strip.
-	_text("SERBEST ANTRENMAN", Vector2(x, pos.y + 19.0 * _sc), 11.5, CYAN, _semi)
+	var header := "SERBEST ANTRENMAN"
+	if mode == "race":
+		header = "YARIŞ"
+	elif mode == "time_attack":
+		header = "SIRALAMA · ZAMAN SALDIRISI"
+	_text(header, Vector2(x, pos.y + 19.0 * _sc), 11.5, CYAN if mode != "time_attack" else ACCENT, _semi)
 	_text_right("MONZA", Vector2(right_x, pos.y + 19.0 * _sc), 11.5, DIM, _semi)
 
 	# Lap number & status.
 	var lap_y := pos.y + (45.0 if _compact else 52.0) * _sc
-	_text("TUR", Vector2(x, lap_y - 3.0 * _sc), 12.0, DIM, _semi)
-	_text("%02d" % int(main.current_lap), Vector2(x + 42.0 * _sc, lap_y + 4.0 * _sc), 28.0 if _compact else 32.0, TEXT, _num)
-	if main.lap_invalid:
-		_badge("GEÇERSİZ", Vector2(x + 98.0 * _sc, lap_y - 16.0 * _sc), RED)
-	elif main.race_active:
-		draw_circle(Vector2(right_x - 36.0 * _sc, lap_y - 6.0 * _sc), 3.5 * _sc, GREEN)
-		_text_right("CANLI", Vector2(right_x, lap_y - 2.0 * _sc), 10.0, GREEN, _semi)
+	if mode == "race":
+		gaps = main.get_race_gaps()
+		var pos_now := int(gaps.get("position", 1))
+		var total_cars := int(gaps.get("total", 5))
+		var pos_col := TEXT
+		if pos_now == 1:
+			pos_col = Color(1.0, 0.80, 0.22)
+		elif pos_now <= 3:
+			pos_col = ACCENT
+		_text("SIRA", Vector2(x, lap_y - 3.0 * _sc), 11.0, DIM, _semi)
+		var p_txt := "P%d" % pos_now
+		_text(p_txt, Vector2(x + 40.0 * _sc, lap_y + 4.0 * _sc), 28.0, pos_col, _num)
+		_text("/%d" % total_cars, Vector2(x + 44.0 * _sc + _width(p_txt, 28.0, _num), lap_y + 1.0 * _sc), 13.0, DIM, _num)
+		var total_laps := int(main.get_race_total_laps())
+		var shown_lap := clampi(int(main.current_lap), 1, total_laps)
+		var lap_txt := "TUR %d/%d" % [shown_lap, total_laps]
+		_text_right(lap_txt, Vector2(right_x, lap_y + 2.0 * _sc), 21.0, TEXT, _num)
+		if main.lap_invalid:
+			_badge("GEÇERSİZ", Vector2(right_x - _width(lap_txt, 21.0, _num) - 76.0 * _sc, lap_y - 16.0 * _sc), RED)
+		elif main.race_active:
+			draw_circle(Vector2(right_x - _width(lap_txt, 21.0, _num) - 12.0 * _sc, lap_y - 6.0 * _sc), 3.2 * _sc, GREEN)
+	else:
+		_text("TUR", Vector2(x, lap_y - 3.0 * _sc), 12.0, DIM, _semi)
+		if mode == "time_attack":
+			var total_ta := 3
+			if is_instance_valid(main.time_attack):
+				total_ta = int(main.time_attack.total_laps)
+			var lap_txt_ta := "%d" % clampi(int(main.current_lap), 1, total_ta)
+			_text(lap_txt_ta, Vector2(x + 42.0 * _sc, lap_y + 4.0 * _sc), 28.0, TEXT, _num)
+			_text("/%d" % total_ta, Vector2(x + 48.0 * _sc + _width(lap_txt_ta, 28.0, _num), lap_y + 1.0 * _sc), 14.0, DIM, _num)
+		else:
+			_text("%02d" % int(main.current_lap), Vector2(x + 42.0 * _sc, lap_y + 4.0 * _sc), 28.0 if _compact else 32.0, TEXT, _num)
+		if main.lap_invalid:
+			_badge("GEÇERSİZ", Vector2(x + 98.0 * _sc, lap_y - 16.0 * _sc), RED)
+		elif main.race_active:
+			draw_circle(Vector2(right_x - 36.0 * _sc, lap_y - 6.0 * _sc), 3.5 * _sc, GREEN)
+			_text_right("CANLI", Vector2(right_x, lap_y - 2.0 * _sc), 10.0, GREEN, _semi)
 
 	# Current lap time.
 	var time_label_y := pos.y + (71.0 if _compact else 82.0) * _sc
@@ -219,6 +265,21 @@ func _draw_lap_panel(pos: Vector2, panel: Vector2) -> void:
 	_text("SON TUR", Vector2(col2_x, footer_label_y), 10.0 if _compact else 11.0, DIM, _semi)
 	_text(_fmt(main.last_lap_time), Vector2(col2_x, footer_val_y), val_px, TEXT, _num)
 
+	# Live gap strip (race mode only): gap to the car ahead and the car behind.
+	if mode == "race":
+		var gap_y := pos.y + 173.0 * _sc
+		draw_line(Vector2(x, gap_y - 17.0 * _sc), Vector2(right_x, gap_y - 17.0 * _sc), Color(1.0, 1.0, 1.0, 0.07), 1.0)
+		var ahead := float(gaps.get("ahead", -1.0))
+		var behind := float(gaps.get("behind", -1.0))
+		_text("ÖNDEKİ", Vector2(x, gap_y), 9.5, DIM, _semi)
+		var ahead_txt := "LİDER" if ahead < 0.0 else "+%.3f" % ahead
+		var ahead_col := Color(1.0, 0.80, 0.22) if ahead < 0.0 else YELLOW
+		_text(ahead_txt, Vector2(x + 52.0 * _sc, gap_y + 1.0 * _sc), 15.0, ahead_col, _num)
+		var behind_txt := "SON" if behind < 0.0 else "+%.3f" % behind
+		var bw := _width(behind_txt, 15.0, _num)
+		_text_right(behind_txt, Vector2(right_x, gap_y + 1.0 * _sc), 15.0, TEXT if behind >= 0.0 else DIM, _num)
+		_text_right("ARKADAKİ", Vector2(right_x - bw - 6.0 * _sc, gap_y), 9.5, DIM, _semi)
+
 
 func _draw_tire_panel(pos: Vector2, panel: Vector2) -> void:
 	_panel(pos, panel, CYAN)
@@ -233,6 +294,129 @@ func _draw_tire_panel(pos: Vector2, panel: Vector2) -> void:
 	_text_right("%d%%" % int(round((1.0 - avg_wear) * 100.0)),
 		Vector2(right_x, y), 14.0, _wear_color(avg_wear), _num)
 	_draw_wear_bars(Vector2(x, y + 14.0 * _sc), panel.x - 32.0 * _sc, true)
+
+
+# ---------------------------------------------------------------------------
+# Time Attack strip (sectors, live delta, next medal target)
+# ---------------------------------------------------------------------------
+func _draw_ta_panel(w: float) -> void:
+	if not is_instance_valid(main.time_attack):
+		return
+	var ta = main.time_attack
+	var panel_w := 464.0 * _sc
+	var panel_h := 94.0 * _sc
+	var pos := Vector2(w * 0.5 - panel_w * 0.5, 72.0 * _sc)
+	_panel(pos, Vector2(panel_w, panel_h), CYAN)
+	var x := pos.x + 16.0 * _sc
+	var right_x := pos.x + panel_w - 16.0 * _sc
+
+	# Live delta against the personal-best lap.
+	_text("CANLI DELTA", Vector2(x, pos.y + 18.0 * _sc), 9.5, DIM, _semi)
+	var delta_txt := "--.---"
+	var delta_col := Color(DIM, 0.8)
+	if bool(ta.delta_available):
+		if main.lap_invalid:
+			delta_txt = "--.---"
+			delta_col = Color(DIM, 0.65)
+		else:
+			var d := float(ta.delta)
+			delta_txt = "%+.3f" % d
+			delta_col = GREEN if d <= 0.0 else RED
+	elif main.race_active and not main._ta_timing_started:
+		delta_txt = "HAZIR"
+		delta_col = DIM
+	_text(delta_txt, Vector2(x, pos.y + 46.0 * _sc), 27.0, delta_col, _num)
+	if main.lap_invalid and main.race_active:
+		_badge("GEÇERSİZ", Vector2(x + 132.0 * _sc, pos.y + 28.0 * _sc), RED)
+
+	# Next medal target to chase.
+	var goal: Dictionary = ta.hud_goal()
+	var gcol: Color = goal.get("color", YELLOW)
+	_text_right(String(goal.get("label", "HEDEF ALTIN")), Vector2(right_x, pos.y + 18.0 * _sc), 9.5, gcol, _semi)
+	_text_right(String(goal.get("value", "")), Vector2(right_x, pos.y + 43.0 * _sc), 19.0, gcol, _num)
+
+	# Sector boxes.
+	var gap := 8.0 * _sc
+	var box_w := (panel_w - 32.0 * _sc - gap * 2.0) / 3.0
+	var box_h := 26.0 * _sc
+	var box_y := pos.y + 56.0 * _sc
+	for i in 3:
+		var info: Dictionary = ta.sector_display(i)
+		var bx := x + float(i) * (box_w + gap)
+		var rect := Rect2(bx, box_y, box_w, box_h)
+		var is_best := bool(info.get("is_best", false))
+		var done := bool(info.get("done", false))
+		draw_rect(rect, Color(0.78, 0.60, 1.0, 0.16) if is_best else Color(1, 1, 1, 0.045))
+		draw_rect(rect, Color(0.78, 0.60, 1.0, 0.78) if is_best else Color(1, 1, 1, 0.10), false, 1.0)
+		_text("S%d" % (i + 1), Vector2(bx + 7.0 * _sc, box_y + 17.5 * _sc), 10.0, CYAN, _semi)
+		var show_t := -1.0
+		var tcol := TEXT
+		if done:
+			show_t = float(info.get("time", -1.0))
+			tcol = Color(0.84, 0.72, 1.0) if is_best else TEXT
+		else:
+			# Not completed yet: show the personal-best split to beat, dimmed.
+			show_t = float(info.get("best", -1.0))
+			tcol = Color(0.78, 0.60, 1.0, 0.66)
+		_text_right(_fmt(show_t) if show_t > 0.0 else "--:--.---", Vector2(bx + box_w - 8.0 * _sc, box_y + 18.0 * _sc), 13.0, tcol, _num)
+
+
+# ---------------------------------------------------------------------------
+# ERS energy gauge (shown in every driving mode)
+# ---------------------------------------------------------------------------
+func _draw_ers_panel(pos: Vector2, panel: Vector2) -> void:
+	var ers = main.get("ers")
+	if ers == null:
+		return
+	var active := bool(ers.active)
+	var charging := bool(ers.charging)
+	var ready := bool(ers.ready_for_session)
+	var energy := clampf(float(ers.energy), 0.0, 100.0)
+	var depleted := bool(ers.depleted)
+	var accent := ACCENT if active else (CYAN if ready else Color(DIM, 0.5))
+	_panel(pos, panel, accent)
+	if active:
+		var pulse := 0.7 + 0.3 * sin(_time * 10.0)
+		draw_rect(Rect2(pos - Vector2(2.0, 2.0) * _sc, panel + Vector2(4.0, 4.0) * _sc), Color(ACCENT, 0.36 * pulse), false, 2.0 * _sc)
+	var x := pos.x + 14.0 * _sc
+	var right_x := pos.x + panel.x - 14.0 * _sc
+	var title_col := ACCENT if active else (CYAN if ready else DIM)
+	_text("ERS", Vector2(x, pos.y + 18.0 * _sc), 11.5, title_col, _semi)
+	if active:
+		_text("BOOST ×%.2f" % float(ers.boost_scale), Vector2(x + 31.0 * _sc, pos.y + 18.0 * _sc), 8.8, Color(1.0, 0.74, 0.44), _semi)
+	_text_right("%d%%" % int(round(energy)), Vector2(right_x, pos.y + 19.0 * _sc), 14.0, TEXT if energy > 0.0 else DIM, _num)
+
+	var bar := Rect2(x, pos.y + 25.0 * _sc, panel.x - 28.0 * _sc, 9.0 * _sc)
+	draw_rect(bar, Color(0.0, 0.0, 0.0, 0.42))
+	draw_rect(bar, Color(1.0, 1.0, 1.0, 0.07), false, 1.0)
+	var ratio := energy / 100.0
+	if ratio > 0.001:
+		var fill_col := ACCENT if active else (RED if energy < 20.0 else CYAN)
+		var segs := 20
+		var lit := ratio * float(segs)
+		for i in segs:
+			var amt := clampf(lit - float(i), 0.0, 1.0)
+			if amt <= 0.01:
+				continue
+			var seg := Rect2(bar.position.x + bar.size.x * float(i) / float(segs) + 1.0, bar.position.y + 1.5 * _sc,
+				bar.size.x / float(segs) - 2.0, bar.size.y - 3.0 * _sc)
+			draw_rect(seg, Color(fill_col, 0.35 + 0.65 * amt))
+		if active:
+			draw_rect(Rect2(bar.position - Vector2(1.0, 1.0) * _sc, bar.size + Vector2(2.0, 2.0) * _sc), Color(1.0, 0.80, 0.48, 0.60), false, 1.0)
+
+	var status := String(ers.status_text())
+	var status_col := DIM
+	if active:
+		status_col = Color(1.0, 0.74, 0.44)
+	elif charging:
+		status_col = CYAN
+	elif depleted:
+		status_col = RED
+	elif not ready:
+		status_col = Color(DIM, 0.55)
+	_text(status, Vector2(x, pos.y + 50.0 * _sc), 9.0, status_col, _semi)
+	if ready and not active:
+		_text_right("SHIFT", Vector2(right_x, pos.y + 50.0 * _sc), 8.5, Color(DIM, 0.75), _semi)
 
 
 func _draw_compound_badge(pos: Vector2, compound: int, show_name: bool = true) -> float:
@@ -395,6 +579,22 @@ func _draw_minimap(pos: Vector2, panel: Vector2) -> void:
 		var a := offset + (Vector2(s.x - r.x * 7.0, s.z - r.z * 7.0) - _map_bounds.position) * scale
 		var b := offset + (Vector2(s.x + r.x * 7.0, s.z + r.z * 7.0) - _map_bounds.position) * scale
 		draw_line(a, b, Color.WHITE, 2.5 * _sc, true)
+
+	# Rival dots (race) and the Time Attack ghost.
+	if main.has_method("get_minimap_blips"):
+		var blips: Array = main.get_minimap_blips()
+		for blip in blips:
+			var bp: Vector3 = blip.get("pos", Vector3.ZERO)
+			var p2 := offset + (Vector2(bp.x, bp.z) - _map_bounds.position) * scale
+			var col: Color = blip.get("color", Color.WHITE)
+			if bool(blip.get("ghost", false)):
+				draw_circle(p2, 4.8 * _sc, Color(0.02, 0.05, 0.08, 0.55))
+				draw_arc(p2, 4.8 * _sc, 0.0, TAU, 18, Color(col, 0.95), 1.8 * _sc, true)
+				draw_circle(p2, 1.5 * _sc, Color(col, 0.95))
+			else:
+				draw_circle(p2, 7.0 * _sc, Color(0.0, 0.0, 0.0, 0.55))
+				draw_circle(p2, 5.2 * _sc, col)
+				draw_arc(p2, 5.2 * _sc, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.72), 1.1 * _sc, true)
 
 	var forward := -car.global_basis.z
 	var fwd2 := Vector2(forward.x, forward.z)
