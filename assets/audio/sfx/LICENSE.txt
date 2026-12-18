@@ -1,0 +1,35 @@
+Flyby Motorsports — Orijinal SFX ve Ambiyans Sesleri (Tur 3)
+===========================================================
+
+Lisans: CC0 1.0 Universal (kamu mali / public domain dedication).
+Tum dosyalar tools/audio_gen/make_sfx.py ile sifirdan sentezlenmistir;
+hicbir ucuncu taraf ornek, kayit veya ses bankasi kullanilmamistir.
+
+Format: WAV, 16-bit PCM, 44.1 kHz. Kisa arayuz/oyun sesleri mono; dongulu
+katmanlar (ers_loop, rain_loop, wind_speed_loop) stereo ve dairesel sentezlidir.
+Tepe seviyeleri bilincli olarak farkli hedeflenmistir (orn. ui_hover -11 dBFS,
+rain_loop -14 dBFS) ki SFX tek tek patlamasin; yayin bus'lari AudioDirector
+icinde dengelenir (SFX -1 dB, Ambience -6 dB, Music -4 dB).
+
+Tek atimlik sesler:
+  ui_click.wav          kisa, net arayuz tiklamasi
+  ui_hover.wav          cok yumusak hover dokunusu
+  ui_confirm.wav        iki notali yukan onay (E6 -> B6)
+  ui_back.wav           iki notali asagi donus (B5 -> E5)
+  countdown_beep.wav    F1 tarzi kisa "bip" (880 Hz + armonikler)
+  countdown_go.wav      yukselen parlak "GO" akoru (A5 + E6 + A6)
+  lap_complete.wav      sicak zil arpeji (D6 -> A6 -> D7)
+  new_record.wav        parlak yukselen arpej + final akoru + isilti (2.2 s)
+  boost_start.wav       kisa itis + ufleme + elektrik tirmanisi
+  penalty.wav           alcak, kirpikli iki kisa inis (ceza bildirimi)
+  medal_gold.wav        altin madalya fanfari (D major)
+  medal_silver.wav      gumus madalya (D major, daha sade)
+  medal_bronze.wav      bronz madalya (daha alcak, kisa)
+
+Dongulu katmanlar (AudioDirector.set_loop / set_weather / set_boost_active /
+set_wind_active veya play_sfx ile calar):
+  ers_loop.wav          elektrik vinitisi, 1.800 s stereo kusursuz dongu
+  rain_loop.wav         yumusak yagmur + uzak firtina ambiyansi, 14.000 s stereo dongu
+  wind_speed_loop.wav   kabin/ruzgar akisi, 8.000 s stereo dongu
+
+Yeniden uretim: python tools/audio_gen/make_sfx.py
