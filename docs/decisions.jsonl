@@ -1,0 +1,1 @@
+{"id":"D-003","date":"2026-12-18","phase":"verify","title":"Otonom Next-Gen Grid turu","decision":"6 saatlik turda gorsel yenileme, TRELLIS.2 araclari, yeni modlar, ses/arayuz ve optimizasyon paralel ajanlarla yurutulur; main + v2.0.0 etiketiyle GitHub'a gonderilir.","reversible":"git checkout f81851c / backup/tur3-baseline; docs/rollback/R-003/*.orig"}

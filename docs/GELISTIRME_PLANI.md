@@ -1,0 +1,98 @@
+# Flyby Motorsports — Tur 3 Geliştirme Planı (otonom 6 saat)
+
+Başlangıç: 2026-12-18 08:22 (Europe/Istanbul) · Hedef bitiş: 14:22 · Baseline commit: `f81851c` (`baseline-tur3-f81851c`, `backup/tur3-baseline`)
+
+## Hedef oyun
+
+- **Tür:** Fizik tabanlı GT prototip yarış simülasyonu (Godot 4.7.2, GL Compatibility, 1600×900 yatay, Android hedefli).
+- **Mevcut durum (baseline):** 1 pist (Monza 5.79 km, 2897 örnek), 1 sürülebilir araç (Midnight Velocity GT-P), 2 kilitli katalog aracı, serbest antrenman + pit + showroom. `tests/qa_probe.tscn` PASS (3 şerit, 11.592 teker teması); gerçek pencere draw call 111 / obje 513 / bellek ~100 MB; görsel dil düz ve soluk (tek renkli asfalt/çim, düz gökyüzü, düşük kontrast, post-process yok).
+- **Tur 3 hedefi:** "Next-Gen Grid" sürümü — çok daha zengin ve sinematik görsel dil, gelişmiş dokular/atmosfer, birden çok sürülebilir araç (Kaggle TRELLIS.2 ile üretilen/iyileştirilen modeller dahil), yeni oyun modları (Yarış + Sıralama/Zaman Saldırısı), ERS/boost, hayalet tur, yeni ses/müzik katmanı, mobil için optimizasyon ve otomatik testler.
+- **Kabul çıtası:** Her özellik üç katman: (1) sözleşme/otomatik test, (2) gerçek giriş/gerçek sahne bağlantısı, (3) gerçek pencereden ekran görüntüsü + sayısal ölçüm (FPS/draw call/tur süresi vb.). Görülmeyen değişiklik "bitti" sayılmaz.
+- **Platform / lisans:** Yalnızca kodla üretilmiş veya lisansı yazılı varlıklar; yeni üretilen TRELLIS.2 araçları bu proje için Kaggle hesabı `seekout` üzerinde üretilir. Mevcut CC BY / CC0 / OFL atıfları README'de korunur.
+
+## Kaynaklar ve sınırlar
+
+| Kaynak | Durum |
+| --- | --- |
+| Donanım | AMD Ryzen 5 240 (6C/12T), 23.3 GB RAM, RTX 5060 Laptop 8 GB (Chrome ~3 GB VRAM kullanıyor), C: 7.4 GB boş |
+| Godot | 4.7.2 `C:\Tools\Godot\4.7.2\godot.exe`; yalnızca `godot_*` araçlarıyla başlatılır; tur sonunda enjekte autoload silinir |
+| Kaggle | CLI 2.2.5, kullanıcı `seekout` OAuth geçerli; T4 GPU; çalışan eski kernel yok |
+| Yardımcı araçlar | Python 3.12 (numpy, PIL, trimesh, pymeshlab, scipy, cv2, torch), Blender 4.5.17 (`C:\Tools\Blender\blender-4.5.17-windows-x64\blender.exe`), Node, git + GCM (push yetkisi önceki turda doğrulandı) |
+| Git | `origin` = https://github.com/Felon-S/flyby-motorsports ; `main` = f81851c ; çalışma dalları `gelistirme/*`, her ajan kendi worktree'sinde |
+
+## Ekip ve dosya sahipliği (çakışmasız worktree'ler)
+
+| Ajan | Worktree / dal | Sahiplik | Teslim |
+| --- | --- | --- | --- |
+| lead | `flyby-motorsports` / `main` | Entegrasyon, `scripts/main.gd`, nihai doğrulama, GitHub, README | sürüm + push |
+| gorsel | `wt-visual` / `gelistirme/gorsel` | `scripts/render/*`, `scripts/fx/*`, `scripts/shaders/*`, `assets/textures/*`, `scripts/track/track_dressing.gd`, `track.gd` (materyal/pist düzeltmeleri), `main.gd:_build_environment` | görsel motor + pist süsleme |
+| araclar | `wt-vehicles` / `gelistirme/araclar` | Kaggle TRELLIS.2 üretimi, `assets/models/trellis/*`, `scripts/vehicle/*`, araç GLB işleme araçları (`tools/`), `car_catalog` | 2 yeni sürülebilir araç + profil |
+| modlar | `wt-gameplay` / `gelistirme/modlar` | Yeni `scripts/gameplay/*`, `scripts/vehicle/car.gd` (ERS vb.), `scripts/ui/hud.gd`, `scripts/ui/touch_controls.gd`, `scripts/main.gd` (oturum/yarış mantığı) | Yarış (AI), Sıralama/Zaman Saldırısı, hayalet, ERS |
+| arayuz | `wt-ui` / `gelistirme/arayuz` | `scripts/ui/main_menu.gd`, `car_select_menu.gd`, `pause_menu.gd`, `ui_theme.gd`, `assets/ui/*` | premium menü/showroom/ayarlar |
+| ses | `wt-audio` / `gelistirme/ses` | `scripts/audio/*` (yeni müzik/SFX yönetmeni), `assets/audio/music/*`, `assets/audio/sfx/*`, `tools/audio_gen/*` | özgün soundtrack + SFX |
+| qa | `wt-qa` / `gelistirme/qa` | `tests/*` yeni testler/sürücü, `docs/qa/*`, ölçüm raporu; `track.gd` düzenlemez (bulgu raporlar) | otomatik tur sürücüsü, performans ölçümü |
+
+> Her ajan yalnızca kendi worktree'sinde çalışır; `main` çalışma ağacına ve diğer worktree'lere yazmaz. Commit'ler kendi dalına atılır. Lead çakışmaları çözer, testleri tekrar çalıştırır.
+
+## Kilometre taşları ve kabul kriterleri
+
+### M1 — Keşif ve TEMEL (08:22–08:55)
+- Baseline etiketleri, geri alma kopyaları, plan; Kaggle durumu; mevcut ekran görüntüsü.
+- **Doğrulama:** `qa_probe` PASS; baseline menü görüntüsü; worktree'ler açıldı.
+
+### M2 — TRELLIS.2 araç üretimi (08:55–10:15, Kaggle arka planda)
+- Yeni/iyileştirilmiş araç referansları (aydınlık stüdyo, net siluet); Kaggle T4'te TRELLIS.2-4B ile en az 2 yeni araç (FLYBY LMH v2 siyah-altın; + bonus Hyper/GT sınıfı), 2048 doku; GLB indirilir, doğrulanır, önizleme alınır.
+- **Doğrulama:** kernel COMPLETE, GLB `trimesh` yüklemesi, üçgen/doku sayısı, dört açı önizleme.
+
+### M3 — Görsel devrim (08:55–11:30)
+- Yeni gökyüzü/atmosfer (gündüz, altın saat, gece, yağmur), ton eşleme + renk düzenleme + bloom/glow (destekleniyorsa) + vinyet/hız bulanıklığı; PBR yol/çim/kerb/gravel dokuları; lastik dumanı, kıvılcım, egzoz alevi, yağmur damlaları, ıslak zemin parlaklığı; LED branda/panolar, bayraklar, seyirci, ışıklandırma; menü/showroom sinematik ışık.
+- **Doğrulama:** gerçek pencere ekran görüntüleri (menü, yarış, gece, yağmur, showroom), FPS/draw call ölçümü; kalite ayarı düşük/orta/yüksek farkı.
+
+### M4 — Yeni araçlar (09:30–12:00)
+- APEX V10 GT3 + LMH v2 (ve varsa bonus) gerçek ölçek, mobil LOD (≤ ~80k üçgen), tekerlek rigi, ayrı fizik profili (RWD V10 vs AWD hibrit), showroom seçimi ve katalog kilidi açık; Midnight Velocity korunur.
+- **Doğrulama:** birim test (katalog/profil), gerçek sürüşte ivme/vites/tutunç ölçümü, showroom ekran görüntüsü; geri dönüş: eski katalog.
+
+### M5 — Oyun modları ve oynanış (09:30–12:30)
+- Etkin **YARIŞ**: 4+ AI rakip, sıralama, tur sayacı, bitiş sonuç ekranı; **SIRALAMA / ZAMAN SALDIRISI**: sektör süreleri, canlı delta, altın/gümüş/bronz hedefler, hayalet araç; **ERS/NITRO**: fren/kısa gaz ile şarj, dokunmatik + klavye butonu; HUD ve dokunmatik kontroller yeni göstergelerle.
+- **Doğrulama:** başsız otomatik senaryolar (yarış başlar/biter, sıralama değişir; hayalet kaydı oynar; ERS şarj/deşarj olur), gerçek girişle mod seçimi ekran görüntüsü.
+
+### M6 — Ses ve arayüz (09:30–12:30)
+- Özgün sentez soundtrack (menü + yarış), UI sesleri, yeni araç motor profili; premium menü: canlı arka plan, animasyonlu seçim, yeni mod kartları, ayarlar (hava durumu/saat, kalite, ses), yeniden tasarlanmış showroom.
+- **Doğrulama:** ses dosyaları süre/RMS ölçümü, gerçek pencere görüntüleri, tuşla gezinme testi.
+
+### M7 — Entegrasyon, optimizasyon, QA (12:00–13:45)
+- Lead dalları birleştirir; çakışmalar çözülür; tüm testler + yeni otomatik sürüşçü ile temiz tur; performans ölçümü ve optimizasyonlar (draw call, gölge, parçacık, LOD); README, sürüm notları, ekran görüntüleri, devir/tuzaklar.
+- **Doğrulama:** `qa_probe` PASS, yeni testler PASS, autotest PASS, gerçek pencere menü/yarış/sıralama/gece/showroom görüntüleri + FPS; `git status` temiz, autoload yok.
+
+### M8 — GitHub ve kapanış (13:45–14:20)
+- `main` güncel, tag `v2.0.0`, push, Chrome'da GitHub üzerinden doğrulama; son rapor; cihazı kapatma (kullanıcı isteği).
+
+## Açık iş listesi (öncelik · tahmini süre · sahip)
+
+- [ ] **P0 · 0,4 sa · gorsel:** Temel render yönetmeni (sky/atmosphere/tonemap/post FX) + kalite kademeleri.
+- [ ] **P0 · 0,6 sa · gorsel:** Prosedürel PBR doku seti (asfalt, çim, beton, kerb, karbon) ve pist materyallerine bağlama.
+- [ ] **P0 · 0,7 sa · gorsel:** Pist süsleme: reklam panoları, bayraklar, seyirci, LED/ışık, ağaç iyileştirme, gündüz/gece/yağmur.
+- [ ] **P0 · 0,4 sa · gorsel:** Araç VFX: lastik dumanı, toz, kıvılcım, egzoz alevi, hız çizgileri.
+- [ ] **P0 · 0,5 sa · araclar:** Kaggle TRELLIS.2 ile iyileştirilmiş LMH v2 + bonus araç üretimi (referans + kernel + indirme).
+- [ ] **P0 · 1,2 sa · araclar:** TRELLIS GLB işleme: ölçek, LOD (≤~80k), tekerlek ayrıştırma/rigleme, Godot'a aktarım.
+- [ ] **P0 · 0,7 sa · araclar:** Çoklu araç: APEX V10 GT3 + LMH v2 sürülebilir, ayrı fizik profilleri, katalog/showroom entegrasyonu.
+- [ ] **P0 · 1,2 sa · modlar:** Sıralama/Zaman Saldırısı modu: sektörler, canlı delta, hedefler, en iyi tur kaydı, hayalet araç.
+- [ ] **P0 · 1,5 sa · modlar:** Yarış modu: AI rakipler, grid, pozisyon, turlar, sonuç ekranı.
+- [ ] **P1 · 0,6 sa · modlar:** ERS/Nitro: enerji toplama/harcama, dokunmatik buton, HUD enerji çubuğu, motor sesi.
+- [ ] **P1 · 0,5 sa · modlar:** HUD yeni göstergeler (sektör, delta, pozisyon, ERS, tur listesi), cockpit uyumu.
+- [ ] **P0 · 0,8 sa · arayuz:** Ana menü/Showroom/Pause/Ayarlar görsel yenileme; YARIŞ ve SIRALAMA aktif; hava/saat seçimi.
+- [ ] **P0 · 0,8 sa · ses:** Özgün menü/yarış müziği ve UI/boost SFX; ses yönetmeni; motor tonları.
+- [ ] **P0 · 0,8 sa · qa:** Otomatik temiz tur sürücüsü, mod/sektör/hayalet/ERS testleri, performans bütçe ölçümü.
+- [ ] **P1 · 0,5 sa · qa/gorsel:** Kalan statik pist bulguları (tabela yönü, lastik duvarı, bariyer katlanması, normaller).
+- [ ] **P0 · 1,3 sa · lead:** Dalları birleştir, çakışmaları çöz, üç katman doğrula, optimize et, belgeler.
+- [ ] **P0 · 0,4 sa · lead:** README/sürüm notları/karar & devir kaydı, GitHub push + Chrome doğrulaması, cihazı kapat.
+
+## Kalan tahmini süre
+
+- Tur başlangıcı: **6,00 saat** (08:22–14:22).
+- 08:32 itibarıyla: keşif tamamlandı (~0,17 sa), kalan **~5,83 sa**. İlk üç iş: (1) worktree+plan 0,15 sa, (2) gorsel çekirdek 0,4 sa, (3) Kaggle TRELLIS başlatma 0,3 sa.
+
+## Gerçekleşen / sapma (tur içinde güncellenir)
+
+- 08:22–08:32 — Kullanıcı hedefi onayladı: Flyby Motorsports; otonom 6 saat, Kaggle/TRELLIS.2 kullanımı serbest, GitHub "istediğin gibi". Chrome'da Felon-S hesabı ve depo doğrulandı; `flymootr` adında depo yok.
+- 08:30 — Baseline `qa_probe` PASS (2898 yerleşim / 0 hatalı temas); gerçek pencere menü görüntüsü alındı (111 draw call, 513 obje). Godot autoload enjeksiyonu temizlendi.
