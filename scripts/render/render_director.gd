@@ -51,7 +51,10 @@ func _process(_delta: float) -> void:
 			var fwd := -cam.global_transform.basis.z
 			fwd.y = 0.0
 			fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
-			_rain.global_position = cam.global_position + fwd * 13.0 + Vector3.UP * 10.0
+			# Keep the rain volume ahead of the camera: particles never spawn
+			# between the lens and the car, so spray/streaks cannot white out
+			# the frame at speed while the rain still surrounds the car.
+			_rain.global_position = cam.global_position + fwd * 24.0 + Vector3.UP * 9.0
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +118,7 @@ func _build_rain() -> void:
 	_rain.randomness = 0.55
 	_rain.local_coords = false
 	_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_rain.emission_box_extents = Vector3(28.0, 15.0, 28.0)
+	_rain.emission_box_extents = Vector3(26.0, 12.0, 22.0)
 	_rain.direction = Vector3(0.13, -1.0, 0.07)
 	_rain.spread = 4.0
 	_rain.initial_velocity_min = 32.0
@@ -129,7 +132,7 @@ func _build_rain() -> void:
 	_rain_mat = StandardMaterial3D.new()
 	_rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_rain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_rain_mat.albedo_color = Color(0.80, 0.88, 1.0, 0.62)
+	_rain_mat.albedo_color = Color(0.80, 0.87, 1.0, 0.76)
 	_rain_mat.vertex_color_use_as_albedo = true
 	_rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_rain_mat.billboard_keep_scale = true
@@ -142,7 +145,7 @@ func _build_rain() -> void:
 	if streak_tex:
 		_rain_mat.albedo_texture = streak_tex
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.035, 0.95)
+	quad.size = Vector2(0.055, 1.2)
 	quad.material = _rain_mat
 	_rain.mesh = quad
 	add_child(_rain)
@@ -191,24 +194,24 @@ func _base_preset(tod: String) -> Dictionary:
 	match tod:
 		"sunset":
 			return {
-				"top": Color(0.085, 0.13, 0.38), "horizon": Color(0.97, 0.50, 0.23), "ground": Color(0.15, 0.11, 0.15),
-				"gradient_power": 0.58, "horizon_glow_color": Color(1.0, 0.52, 0.18), "horizon_glow": 1.0,
-				"sun_color": Color(1.0, 0.74, 0.40), "sun_size": 0.036, "sun_glow": 1.12,
+				"top": Color(0.085, 0.13, 0.38), "horizon": Color(0.93, 0.47, 0.21), "ground": Color(0.15, 0.11, 0.15),
+				"gradient_power": 0.58, "horizon_glow_color": Color(1.0, 0.52, 0.18), "horizon_glow": 0.85,
+				"sun_color": Color(1.0, 0.74, 0.40), "sun_size": 0.0045, "sun_glow": 0.80,
 				"stars": 0.10, "moon": 0.0, "moon_size": 0.04,
-				"clouds": 0.56, "cloud_opacity": 0.88, "cloud_color": Color(0.98, 0.58, 0.36),
+				"clouds": 0.56, "cloud_opacity": 0.84, "cloud_color": Color(0.95, 0.55, 0.33),
 				"cloud_shadow": Color(0.30, 0.22, 0.43), "cloud_speed": 0.007,
-				"sky_exposure": 0.98,
-				"sun_rot": Vector3(-9.5, 157.0, 0.0), "sun_light": Color(1.0, 0.58, 0.29), "sun_energy": 1.78,
-				"fill_color": Color(0.42, 0.48, 0.90), "fill_energy": 0.30,
-				"ambient_color": Color(0.66, 0.52, 0.62), "ambient_energy": 0.46,
-				"fog_color": Color(0.92, 0.56, 0.38), "fog_energy": 0.58, "fog_density": 0.00095,
+				"sky_exposure": 0.95,
+				"sun_rot": Vector3(-9.5, 157.0, 0.0), "sun_light": Color(1.0, 0.60, 0.33), "sun_energy": 1.70,
+				"fill_color": Color(0.42, 0.48, 0.90), "fill_energy": 0.44,
+				"ambient_color": Color(0.68, 0.54, 0.62), "ambient_energy": 0.78,
+				"fog_color": Color(0.90, 0.54, 0.36), "fog_energy": 0.50, "fog_density": 0.00080,
 				"fog_sky": 0.28, "fog_aerial": 0.36,
-				"tonemap_exposure": 0.96, "tonemap_white": 1.2,
+				"tonemap_exposure": 1.0, "tonemap_white": 1.25,
 				"glow": 0.12,
 				"grade": {
-					"tint": Color(1.02, 0.985, 0.965), "contrast": 1.09, "saturation": 1.10, "film_curve": 0.24,
+					"tint": Color(1.02, 0.985, 0.96), "contrast": 1.05, "saturation": 1.05, "film_curve": 0.22,
 					"split": 1.0, "shadow_tint": Color(0.90, 0.97, 1.07), "highlight_tint": Color(1.08, 1.0, 0.90),
-					"vignette": 0.32, "grain": 0.028, "bloom": 0.24, "bloom_threshold": 0.76, "chroma": 0.45,
+					"vignette": 0.24, "grain": 0.026, "bloom": 0.10, "bloom_threshold": 0.85, "chroma": 0.45,
 					"blur_strength": 1.0,
 				},
 			}
@@ -216,34 +219,34 @@ func _base_preset(tod: String) -> Dictionary:
 			return {
 				"top": Color(0.008, 0.018, 0.062), "horizon": Color(0.055, 0.105, 0.235), "ground": Color(0.012, 0.018, 0.035),
 				"gradient_power": 0.46, "horizon_glow_color": Color(0.14, 0.22, 0.46), "horizon_glow": 0.55,
-				"sun_color": Color(0.62, 0.74, 1.0), "sun_size": 0.03, "sun_glow": 0.16,
-				"stars": 1.0, "moon": 1.0, "moon_size": 0.040,
+				"sun_color": Color(0.62, 0.74, 1.0), "sun_size": 0.004, "sun_glow": 0.16,
+				"stars": 1.0, "moon": 1.0, "moon_size": 0.007,
 				"clouds": 0.30, "cloud_opacity": 0.62, "cloud_color": Color(0.20, 0.28, 0.48),
 				"cloud_shadow": Color(0.035, 0.05, 0.12), "cloud_speed": 0.006,
 				"sky_exposure": 1.0,
-				"sun_rot": Vector3(-42.0, 154.0, 0.0), "sun_light": Color(0.48, 0.62, 1.0), "sun_energy": 0.46,
-				"fill_color": Color(0.28, 0.36, 0.72), "fill_energy": 0.12,
-				"ambient_color": Color(0.26, 0.34, 0.62), "ambient_energy": 0.40,
-				"fog_color": Color(0.06, 0.10, 0.23), "fog_energy": 0.48, "fog_density": 0.0014,
+				"sun_rot": Vector3(-42.0, 154.0, 0.0), "sun_light": Color(0.56, 0.68, 1.0), "sun_energy": 0.95,
+				"fill_color": Color(0.32, 0.42, 0.80), "fill_energy": 0.26,
+				"ambient_color": Color(0.34, 0.42, 0.72), "ambient_energy": 0.86,
+				"fog_color": Color(0.07, 0.11, 0.24), "fog_energy": 0.50, "fog_density": 0.0013,
 				"fog_sky": 0.40, "fog_aerial": 0.28,
-				"tonemap_exposure": 1.04, "tonemap_white": 1.05,
-				"glow": 0.5,
+				"tonemap_exposure": 1.08, "tonemap_white": 1.05,
+				"glow": 0.45,
 				"grade": {
-					"tint": Color(0.97, 1.0, 1.06), "contrast": 1.08, "saturation": 1.04, "film_curve": 0.24,
-					"split": 0.85, "shadow_tint": Color(0.90, 0.98, 1.08), "highlight_tint": Color(1.06, 1.0, 0.92),
-					"vignette": 0.42, "grain": 0.034, "bloom": 0.62, "bloom_threshold": 0.54, "chroma": 0.55,
+					"tint": Color(0.985, 1.0, 1.045), "contrast": 1.03, "saturation": 1.0, "film_curve": 0.22,
+					"split": 0.80, "shadow_tint": Color(0.92, 0.99, 1.06), "highlight_tint": Color(1.05, 1.0, 0.94),
+					"vignette": 0.32, "grain": 0.022, "bloom": 0.34, "bloom_threshold": 0.72, "chroma": 0.45,
 					"blur_strength": 1.0,
 				},
 			}
 		_:
 			return {
-				"top": Color(0.065, 0.20, 0.48), "horizon": Color(0.55, 0.71, 0.86), "ground": Color(0.16, 0.21, 0.24),
+				"top": Color(0.055, 0.175, 0.44), "horizon": Color(0.53, 0.69, 0.84), "ground": Color(0.16, 0.21, 0.24),
 				"gradient_power": 0.50, "horizon_glow_color": Color(1.0, 0.84, 0.66), "horizon_glow": 0.28,
-				"sun_color": Color(1.0, 0.94, 0.82), "sun_size": 0.022, "sun_glow": 0.72,
+				"sun_color": Color(1.0, 0.94, 0.82), "sun_size": 0.0035, "sun_glow": 0.72,
 				"stars": 0.0, "moon": 0.0, "moon_size": 0.04,
 				"clouds": 0.48, "cloud_opacity": 0.80, "cloud_color": Color(0.97, 0.96, 0.94),
 				"cloud_shadow": Color(0.52, 0.60, 0.74), "cloud_speed": 0.012,
-				"sky_exposure": 0.97,
+				"sky_exposure": 0.955,
 				"sun_rot": Vector3(-50.0, -36.0, 0.0), "sun_light": Color(1.0, 0.94, 0.84), "sun_energy": 1.42,
 				"fill_color": Color(0.68, 0.80, 1.0), "fill_energy": 0.30,
 				"ambient_color": Color(0.68, 0.76, 0.90), "ambient_energy": 0.66,
@@ -252,7 +255,7 @@ func _base_preset(tod: String) -> Dictionary:
 				"tonemap_exposure": 0.96, "tonemap_white": 1.15,
 				"glow": 0.05,
 				"grade": {
-					"tint": Color(1.0, 0.995, 0.985), "contrast": 1.07, "saturation": 1.07, "film_curve": 0.20,
+					"tint": Color(1.0, 0.995, 0.985), "contrast": 1.07, "saturation": 1.05, "film_curve": 0.20,
 					"split": 0.75, "shadow_tint": Color(0.94, 1.0, 1.04), "highlight_tint": Color(1.04, 1.0, 0.95),
 					"vignette": 0.24, "grain": 0.022, "bloom": 0.06, "bloom_threshold": 0.86, "chroma": 0.35,
 					"blur_strength": 1.0,
@@ -360,8 +363,9 @@ func _apply() -> void:
 	_sun.light_energy = p["sun_energy"]
 	var to_sun := _sun.basis.z.normalized()
 	_sky_mat.set_shader_parameter("sun_dir", to_sun)
-	# The moon sits a little higher and to the left of the moon key light.
-	var moon_dir := (to_sun + Vector3(-0.24, 0.16, 0.0)).normalized()
+	# The visible moon disc sits lower-left of the moon key light so it hangs
+	# in the chase camera's upper-left sky instead of hiding above the frame.
+	var moon_dir := (to_sun + Vector3(-0.55, -0.35, 0.0)).normalized()
 	_sky_mat.set_shader_parameter("moon_dir", moon_dir)
 	_fill.light_color = p["fill_color"]
 	_fill.light_energy = p["fill_energy"]
@@ -398,7 +402,10 @@ func _apply() -> void:
 
 	# Real engine glow is optional; the post shader's bright-pass bloom works
 	# regardless of renderer support. Enable only on high quality.
-	var glow_on := _quality >= 2 and (p["glow"] as float) > 0.001
+	# The engine's HDR glow is kept off: in GL Compatibility it caused runaway
+	# bloom with rain streaks / fast camera motion. The single-pass bright-pass
+	# in post_process.gdshader is our controllable, cheap bloom instead.
+	var glow_on := false
 	_env.glow_enabled = glow_on
 	if glow_on:
 		_env.glow_intensity = float(p["glow"])
@@ -414,13 +421,13 @@ func _apply() -> void:
 		_rain.visible = show_rain
 		_rain.emitting = show_rain
 		if show_rain:
-			var counts: Array[int] = [140, 320, 620]
+			var counts: Array[int] = [180, 420, 760]
 			var amt := counts[_quality]
 			if _rain.amount != amt:
 				_rain.amount = amt
 			_rain.lifetime = 0.85
-			_rain.color = Color(0.62, 0.74, 0.92, 0.50) if _time_of_day != "night" else Color(0.60, 0.72, 1.0, 0.42)
-			_rain_mat.albedo_color = Color(0.78, 0.86, 1.0, 0.62)
+			_rain.color = Color(0.72, 0.82, 0.96, 0.64) if _time_of_day != "night" else Color(0.66, 0.78, 1.0, 0.54)
+			_rain_mat.albedo_color = Color(0.84, 0.90, 1.0, 0.86)
 
 	# --- track materials / lights -------------------------------------------
 	if _track and _track.has_method("apply_visual_preset"):

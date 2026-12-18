@@ -52,6 +52,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if "--rain" in OS.get_cmdline_user_args():
+		await _enter_race()
+		await _debug_rain()
+		return
 	if _bench_only:
 		await _enter_race()
 		await _run_benchmarks()
@@ -66,12 +70,12 @@ func _run() -> void:
 	await _capture("gorsel_menu_day.png")
 	metrics["presets"]["menu_day"] = _safe_states()
 	metrics["bench"]["menu_day_q1"] = await _bench(1.0)
-	if _quick:
-		_set_env("night", "dry", 1)
-		await _wait(0.7)
-		await _capture("gorsel_menu_night.png")
-		_set_env("day", "dry", 1)
-		await _wait(0.3)
+	_set_env("night", "dry", 1)
+	await _wait(0.7)
+	await _capture("gorsel_menu_night.png")
+	metrics["presets"]["menu_night"] = _safe_states()
+	_set_env("day", "dry", 1)
+	await _wait(0.35)
 	# ------------------------------------------------------------------ race preset matrix
 	await _enter_race()
 	var matrix: Array = [
@@ -116,6 +120,47 @@ func _run() -> void:
 	await _run_benchmarks()
 
 
+## Diagnostic used while tuning the rain exposure: drives at speed in day rain
+## and captures the same frame with individual FX layers disabled.
+func _debug_rain() -> void:
+	_set_env("day", "rain", 2)
+	await _teleport_spawn()
+	_release_inputs()
+	await _wait(0.4)
+	await _capture("_dbg_rain_a_normal.png")
+	var fx = main.get_node("VehicleFX")
+	var rd = main.get_node("RenderDirector")
+	var post = main.get_node("PostFX") as CanvasLayer
+	post.visible = false
+	await _capture("_dbg_rain_b_nopost.png")
+	post.visible = true
+	Input.action_press("throttle")
+	var t := 0.0
+	while float(main._car.speed_ms) < 24.0 and t < 4.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _wait(0.12)
+	await _capture("_dbg_rain_c_moving.png")
+	post.visible = false
+	await _capture("_dbg_rain_d_moving_nopost.png")
+	post.visible = true
+	fx._spray.visible = false
+	await _capture("_dbg_rain_e_no_spray.png")
+	fx._spray.visible = true
+	rd._rain.visible = false
+	rd._rain.emitting = false
+	await _capture("_dbg_rain_f_no_rainparticles.png")
+	rd._rain.visible = true
+	rd._rain.emitting = true
+	for g in fx._head_glows:
+		g.visible = false
+	for sp in fx._head_spots:
+		sp.visible = false
+	await _capture("_dbg_rain_g_no_headlights.png")
+	_release_inputs()
+	metrics["vfx"]["rain_debug"] = {"telemetry": _telemetry(), "fx": fx.get_fx_state(), "post": _safe_states()["post"], "rd": rd.get_visual_state()}
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -156,6 +201,14 @@ func _release_inputs() -> void:
 
 
 func _capture(fname: String) -> void:
+	# Showcase frames must not carry transient warning banners (invalid lap /
+	# wrong way) left over from teleporting between test scenarios.
+	if main:
+		main.lap_invalid = false
+		main.wrong_way = false
+		main.message_timer = 0.0
+		main.message_text = ""
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var path := ProjectSettings.globalize_path(OUT_DIR + fname)
@@ -176,7 +229,8 @@ func _safe_states() -> Dictionary:
 			"time_of_day": tr["time_of_day"], "weather": tr["weather"], "quality": tr["quality"],
 			"apply_count": tr["apply_count"], "road_roughness": tr["road_roughness"],
 			"road_normal_scale": tr["road_normal_scale"], "floodlights_lit": tr["floodlights_lit"],
-			"lamp_emission": tr["lamp_emission"],
+			"lamp_emission": tr["lamp_emission"], "wet_orm_active": tr["wet_orm_active"],
+			"road_metallic": tr["road_metallic"], "road_specular": tr["road_specular"],
 		},
 		"dressing": dr,
 		"fx": fx,
@@ -211,7 +265,8 @@ func _telemetry() -> Dictionary:
 func _bench(seconds: float = BENCH_SECONDS) -> Dictionary:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
-	for i in 4:
+	await _wait(0.08)
+	for i in 8:
 		await get_tree().process_frame
 	var t0 := Time.get_ticks_usec()
 	var last := t0
@@ -236,7 +291,9 @@ func _bench(seconds: float = BENCH_SECONDS) -> Dictionary:
 		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		"mem_static_mb": snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1),
+		"cpu_process_ms": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.01),
 		"vsync": "off (throughput test)",
+		"vsync_mode_after": DisplayServer.window_get_vsync_mode(),
 	}
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
 	print("GORSEL_BENCH ", res)
@@ -270,6 +327,16 @@ func _run_benchmarks() -> void:
 		_set_env(cfg[0], cfg[1], cfg[2])
 		await _wait(0.45)
 		metrics["bench"]["%s_%s_q%d" % [cfg[0], cfg[1], cfg[2]]] = await _bench()
+	# --- GPU headroom stress: heaviest preset at 2x 3D resolution (4x pixels) --
+	_set_env("night", "rain", 2)
+	await _wait(0.45)
+	var vp := get_viewport()
+	vp.scaling_3d_scale = 2.0
+	await _wait(0.25)
+	metrics["bench"]["stress_night_rain_q2_3dscale2"] = await _bench()
+	vp.scaling_3d_scale = 1.0
+	if settings.has_method("apply_quality"):
+		settings.apply_quality()
 	_set_env("day", "dry", 1)
 	await _wait(0.3)
 
@@ -292,6 +359,7 @@ func _run_vfx() -> void:
 	Input.action_release("throttle")
 	Input.action_press("brake")
 	Input.action_press("steer_left")
+	Input.action_press("handbrake")
 	var t2 := 0.0
 	var smoke_seen := false
 	while t2 < 1.3:
@@ -304,6 +372,9 @@ func _run_vfx() -> void:
 				smoke_seen = true
 		if smoke_seen and t2 > 0.42:
 			break
+	if smoke_seen:
+		# Let the cloud build up for a beat so the captured frame shows real density.
+		await _wait(0.32)
 	await _capture("gorsel_fx_smoke.png")
 	metrics["vfx"]["smoke"] = {"telemetry": _telemetry(), "fx": main.get_node("VehicleFX").get_fx_state(), "smoke_seen": smoke_seen}
 	_release_inputs()
@@ -324,7 +395,7 @@ func _run_vfx() -> void:
 	main._chase.snap_to_target()
 	await _wait(0.25)
 	Input.action_press("throttle")
-	await _wait(1.1)
+	await _wait(1.55)
 	await _capture("gorsel_fx_dust.png")
 	metrics["vfx"]["dust"] = {"telemetry": _telemetry(), "fx": main.get_node("VehicleFX").get_fx_state()}
 	_release_inputs()
@@ -341,6 +412,35 @@ func _run_vfx() -> void:
 		t4 += get_process_delta_time()
 	await _wait(0.15)
 	await _capture("gorsel_fx_rain_spray.png")
+	# --- diagnostic frames (removed from final folders) ---------------------
+	var _fx_r = main.get_node("VehicleFX")
+	var _rd_r = main.get_node("RenderDirector")
+	var _post_r = main.get_node("PostFX") as CanvasLayer
+	_post_r.visible = false
+	await _capture("_dbg_vfx_rain_nopost.png")
+	_post_r.visible = true
+	var _fxch: Array = []
+	for _c in _fx_r.get_children():
+		if _c is CPUParticles3D:
+			_fxch.append({"name": String(_c.name), "emitting": _c.emitting, "visible": _c.visible, "amount": _c.amount, "one_shot": _c.one_shot, "life": _c.lifetime, "pos": [snappedf(_c.global_position.x, 0.1), snappedf(_c.global_position.y, 0.1), snappedf(_c.global_position.z, 0.1)]})
+	metrics["vfx"]["rain_debug_fx_children"] = _fxch
+	_fx_r.visible = false
+	await _capture("_dbg_vfx_rain_nofx.png")
+	_fx_r.visible = true
+	_rd_r._rain.visible = false
+	_rd_r._rain.emitting = false
+	await _capture("_dbg_vfx_rain_norain.png")
+	_rd_r._rain.visible = true
+	_rd_r._rain.emitting = true
+	_fx_r._spray.visible = false
+	await _capture("_dbg_vfx_rain_nospray.png")
+	_fx_r._spray.visible = true
+	for g in _fx_r._head_glows:
+		g.visible = false
+	for sp in _fx_r._head_spots:
+		sp.visible = false
+	await _capture("_dbg_vfx_rain_nohead.png")
+	# --- end diagnostic frames ----------------------------------------------
 	metrics["vfx"]["rain_spray"] = {"telemetry": _telemetry(), "fx": main.get_node("VehicleFX").get_fx_state(), "rd": main.get_node("RenderDirector").get_visual_state(), "track": _safe_states()["track"]}
 	_release_inputs()
 	await _wait(0.3)
@@ -363,6 +463,26 @@ func _run_vfx() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _capture("gorsel_fx_night_brake.png")
+	var _postn = main.get_node("PostFX") as CanvasLayer
+	_postn.visible = false
+	await _capture("_dbg_vfx_night_nopost.png")
+	_postn.visible = true
+	for _fp in fxnode._flames:
+		_fp.visible = false
+	await _capture("_dbg_vfx_night_noflames.png")
+	fxnode._night = false
+	await get_tree().process_frame
+	await _capture("_dbg_vfx_night_nodiscs.png")
+	for _tg in fxnode._tail_glows:
+		_tg.visible = false
+	for _sp in fxnode._head_spots:
+		_sp.visible = false
+	for _hg in fxnode._head_glows:
+		_hg.visible = false
+	await _capture("_dbg_vfx_night_nolights.png")
+	fxnode._night = true
+	for _fp2 in fxnode._flames:
+		_fp2.visible = true
 	metrics["vfx"]["night_brake"] = {"telemetry": _telemetry(), "fx": fxnode.get_fx_state(), "rd": main.get_node("RenderDirector").get_visual_state()}
 	_release_inputs()
 	await _wait(0.3)

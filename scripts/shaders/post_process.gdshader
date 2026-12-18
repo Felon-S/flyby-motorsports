@@ -42,14 +42,14 @@ float drop_layer(vec2 uv, float aspect, float t, float cells, float seed) {
 	vec2 id = floor(g);
 	vec2 f = fract(g) - 0.5;
 	float rnd = hash12(id + seed);
-	if (rnd < 0.50) {
+	if (rnd < 0.36) {
 		return 0.0;
 	}
 	float rnd2 = hash12(id * 1.73 + seed + 3.1);
 	float fall = fract(t * (0.025 + 0.055 * rnd2) + rnd * 3.7);
 	vec2 c = vec2((rnd2 - 0.5) * 0.55, mix(-0.62, 0.62, fall));
 	vec2 d = f - c;
-	float r = 0.055 + 0.085 * rnd2;
+	float r = 0.050 + 0.085 * rnd2;
 	// teardrop: pointed toward the top (sliding down)
 	float shape = length(d * vec2(1.0, 1.0 + max(-d.y, 0.0) * 4.0));
 	float m = smoothstep(r, r * 0.45, shape);
@@ -99,14 +99,20 @@ void fragment() {
 			// simple refraction: sample the scene slightly toward the drop rim
 			vec2 g = vec2(uv.x * aspect, uv.y) * 5.0;
 			vec2 f = fract(g) - 0.5;
-			vec3 refr = scene(uv - (f - floor(f + 0.5)) * 0.026 * m1);
-			col = mix(col, refr * 1.06 + vec3(0.035, 0.045, 0.055), m1 * 0.55 * rain);
+			vec3 refr = scene(uv - (f - floor(f + 0.5)) * 0.040 * m1);
+			vec3 drop_col = refr * 1.14 + vec3(0.055, 0.07, 0.085);
+			float rim = smoothstep(0.30, 0.62, m1) * (1.0 - smoothstep(0.62, 0.95, m1));
+			drop_col += vec3(0.22, 0.27, 0.36) * rim;
+			col = mix(col, drop_col, m1 * 0.85 * rain);
 		}
 		if (m2 > 0.001) {
 			vec2 g = vec2((uv.x + 0.37) * aspect, (uv.y + 0.11)) * 8.5;
 			vec2 f = fract(g) - 0.5;
-			vec3 refr = scene(uv - (f - floor(f + 0.5)) * 0.018 * m2);
-			col = mix(col, refr * 1.05 + vec3(0.03, 0.038, 0.05), m2 * 0.42 * rain);
+			vec3 refr = scene(uv - (f - floor(f + 0.5)) * 0.028 * m2);
+			vec3 drop_col2 = refr * 1.10 + vec3(0.045, 0.055, 0.07);
+			float rim2 = smoothstep(0.35, 0.65, m2) * (1.0 - smoothstep(0.65, 0.95, m2));
+			drop_col2 += vec3(0.18, 0.23, 0.32) * rim2;
+			col = mix(col, drop_col2, m2 * 0.68 * rain);
 		}
 	}
 
@@ -118,14 +124,16 @@ void fragment() {
 			float a = float(i) * 0.785398 + 0.3;
 			float rad = (i < 4) ? 0.0075 : 0.021;
 			vec2 ofs = vec2(cos(a) / aspect, sin(a)) * rad * 2.0;
-			vec3 s = scene(uv + ofs);
+			// Clamp HDR taps so stacked additive sprites (flames, brake
+			// discs, lamps) can never avalanche the bloom into a whiteout.
+			vec3 s = min(scene(uv + ofs), vec3(2.0));
 			float br = max(max(s.r, s.g), s.b);
 			float w = smoothstep(bloom_threshold, bloom_threshold + 0.38, br);
 			bl += s * w;
 			wsum += w;
 		}
 		// also include a tight centre bright pass
-		vec3 sc = scene(uv);
+		vec3 sc = min(scene(uv), vec3(2.0));
 		float cbr = max(max(sc.r, sc.g), sc.b);
 		bl += sc * smoothstep(bloom_threshold, bloom_threshold + 0.38, cbr) * 2.0;
 		col += (bl / 10.0) * bloom;
