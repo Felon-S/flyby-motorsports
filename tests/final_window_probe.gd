@@ -81,10 +81,10 @@ func _audio_state() -> Dictionary:
 	var loops: Dictionary = st.get("loops", {})
 	var rain_loop := false
 	var wind_loop := false
-	if loops.has("rain"):
-		rain_loop = bool((loops["rain"] as Dictionary).get("playing", false))
-	if loops.has("wind"):
-		wind_loop = bool((loops["wind"] as Dictionary).get("playing", false))
+	if loops.has("rain_loop"):
+		rain_loop = bool((loops["rain_loop"] as Dictionary).get("playing", false))
+	if loops.has("wind_speed_loop"):
+		wind_loop = bool((loops["wind_speed_loop"] as Dictionary).get("playing", false))
 	return {
 		"mode": String(st.get("mode", "")),
 		"track": String(st.get("track", "")),
@@ -163,6 +163,9 @@ func _capture(shot_name: String) -> Dictionary:
 		"height": h,
 		"samples": n,
 		"mean_rgb_255": snappedf(mean_rgb, 0.01),
+		"mean_r_255": snappedf(sum_r / float(maxi(n, 1)), 0.01),
+		"mean_g_255": snappedf(sum_g / float(maxi(n, 1)), 0.01),
+		"mean_b_255": snappedf(sum_b / float(maxi(n, 1)), 0.01),
 		"mean_luma_255": snappedf(mean_luma, 0.01),
 		"min_luma_255": snappedf(min_l, 0.01),
 		"max_luma_255": snappedf(max_l, 0.01),
@@ -211,8 +214,8 @@ func _sample_fps(duration_s: float) -> Dictionary:
 		"fps_avg": snappedf(float(dts.size()) / maxf(elapsed, 0.000001), 0.01),
 		"fps_min": snappedf(1.0 / maxf(max_dt, 0.000001), 0.01),
 		"fps_max": snappedf(1.0 / maxf(min_dt, 0.000001), 0.01),
-		"fps_p05": snappedf(1.0 / maxf(_pct(ft, 0.95), 0.001), 0.01),
-		"fps_p95": snappedf(1.0 / maxf(_pct(ft, 0.05), 0.001), 0.01),
+		"fps_p05": snappedf(1000.0 / maxf(_pct(ft, 0.95), 0.001), 0.01),
+		"fps_p95": snappedf(1000.0 / maxf(_pct(ft, 0.05), 0.001), 0.01),
 		"frame_ms_avg": snappedf(elapsed * 1000.0 / float(dts.size()), 0.001),
 		"frame_ms_p95": snappedf(_pct(ft, 0.95), 0.001),
 		"frame_ms_max": snappedf(float(ft[ft.size() - 1]), 0.001),
@@ -527,11 +530,15 @@ func _ready() -> void:
 	var vis_results: Array = []
 	_results["e_visual"] = vis_results
 	var states := [["day", "dry"], ["sunset", "dry"], ["night", "dry"], ["day", "rain"], ["night", "rain"]]
-	var prev_apply := int(_render_state().get("apply_count", 0))
+	var start_render := _render_state()
+	var prev_apply := int(start_render.get("apply_count", 0))
+	var prev_tod := String(start_render.get("time_of_day", ""))
+	var prev_wx := String(start_render.get("weather", ""))
 	var last_shot_rgb := -1.0
 	for pair in states:
 		var tod := String(pair[0])
 		var wx := String(pair[1])
+		var state_changed := (tod != prev_tod or wx != prev_wx)
 		if settings != null:
 			settings.time_of_day = tod
 			settings.weather = wx
@@ -557,8 +564,14 @@ func _ready() -> void:
 			"sun_energy=%.2f ambient=%.2f fog=%.5f exposure=%.2f apply_count=%d" % [float(rs.get("sun_energy", 0.0)), float(rs.get("ambient_energy", 0.0)), float(rs.get("fog_density", 0.0)), float(rs.get("tonemap_exposure", 0.0)), int(rs.get("apply_count", 0))])
 		_check(bool(rs.get("rain_visible", false)) == (wx == "rain"), "(e) yagmur durumu RenderDirector rain_visible ile tutarli: %s/%s" % [tod, wx],
 			"rain_visible=%s rain_amount=%d" % [str(rs.get("rain_visible", false)), int(rs.get("rain_amount", 0))])
-		_check(int(rs.get("apply_count", 0)) > prev_apply, "(e) Settings.changed -> RenderDirector yeniden uyguladi: %s/%s" % [tod, wx], "apply_count %d -> %d" % [prev_apply, int(rs.get("apply_count", 0))])
+		if state_changed:
+			_check(int(rs.get("apply_count", 0)) > prev_apply, "(e) Settings.changed -> RenderDirector yeniden uyguladi: %s/%s" % [tod, wx], "apply_count %d -> %d" % [prev_apply, int(rs.get("apply_count", 0))])
+		else:
+			_check(int(rs.get("apply_count", 0)) == prev_apply and String(rs.get("time_of_day", "")) == tod and String(rs.get("weather", "")) == wx,
+				"(e) baslangic preseti zaten aktif (no-op, yeniden uygulama gerekmez): %s/%s" % [tod, wx], "apply_count=%d degismedi" % int(rs.get("apply_count", 0)))
 		prev_apply = int(rs.get("apply_count", 0))
+		prev_tod = tod
+		prev_wx = wx
 		_check(float(shot.get("mean_rgb_255", 0.0)) > 10.0 and float(shot.get("mean_luma_255", 0.0)) > 10.0, "(e) ekran goruntusu siyah degil: %s/%s" % [tod, wx],
 			"mean_rgb=%.2f luma=%.2f" % [float(shot.get("mean_rgb_255", 0.0)), float(shot.get("mean_luma_255", 0.0))])
 		last_shot_rgb = float(shot.get("mean_rgb_255", 0.0))
@@ -568,9 +581,24 @@ func _ready() -> void:
 		var sunset_rgb := float(((vis_results[1]["shot"] as Dictionary).get("mean_rgb_255", 0.0)))
 		var night_rgb := float(((vis_results[2]["shot"] as Dictionary).get("mean_rgb_255", 0.0)))
 		var rain_rgb := float(((vis_results[3]["shot"] as Dictionary).get("mean_rgb_255", 0.0)))
+		var day_shot: Dictionary = vis_results[0]["shot"]
+		var sunset_shot: Dictionary = vis_results[1]["shot"]
+		var night_shot: Dictionary = vis_results[2]["shot"]
+		var day_r := float(day_shot.get("mean_r_255", 0.0))
+		var day_g := float(day_shot.get("mean_g_255", 0.0))
+		var day_b := float(day_shot.get("mean_b_255", 0.0))
+		var sunset_r := float(sunset_shot.get("mean_r_255", 0.0))
+		var sunset_g := float(sunset_shot.get("mean_g_255", 0.0))
+		var sunset_b := float(sunset_shot.get("mean_b_255", 0.0))
+		var night_r := float(night_shot.get("mean_r_255", 0.0))
+		var night_g := float(night_shot.get("mean_g_255", 0.0))
+		var night_b := float(night_shot.get("mean_b_255", 0.0))
+		var sunset_dist := absf(sunset_r - day_r) + absf(sunset_g - day_g) + absf(sunset_b - day_b)
+		var night_dist := absf(night_r - day_r) + absf(night_g - day_g) + absf(night_b - day_b)
 		_log("VIS_SUMMARY day_rgb=%.2f sunset_rgb=%.2f night_rgb=%.2f day_rain_rgb=%.2f night_rain_rgb=%.2f last=%.2f" % [day_rgb, sunset_rgb, night_rgb, rain_rgb, float(((vis_results[4]["shot"] as Dictionary).get("mean_rgb_255", 0.0))), last_shot_rgb])
-		_check(absf(sunset_rgb - day_rgb) > 2.0, "(e) gunes batisi gorunumu gunduzden farkli", "day RGB=%.2f sunset RGB=%.2f fark=%.2f" % [day_rgb, sunset_rgb, sunset_rgb - day_rgb])
-		_check(absf(night_rgb - day_rgb) > 5.0, "(e) gece gorunumu gunduzden farkli", "day RGB=%.2f night RGB=%.2f fark=%.2f" % [day_rgb, night_rgb, night_rgb - day_rgb])
+		_log("VIS_CHANNELS day R=%.2f G=%.2f B=%.2f R-B=%.2f | sunset R=%.2f G=%.2f B=%.2f R-B=%.2f | night R=%.2f G=%.2f B=%.2f | renk_uzakligi sunset=%.2f night=%.2f" % [day_r, day_g, day_b, day_r - day_b, sunset_r, sunset_g, sunset_b, sunset_r - sunset_b, night_r, night_g, night_b, sunset_dist, night_dist])
+		_check(sunset_dist > 15.0, "(e) gunes batisi gorunumu gunduzden farkli (R/G/B renk uzakligi)", "day RGB=(%.2f,%.2f,%.2f) sunset RGB=(%.2f,%.2f,%.2f) uzaklik=%.2f > 15; R-B day=%.2f sunset=%.2f" % [day_r, day_g, day_b, sunset_r, sunset_g, sunset_b, sunset_dist, day_r - day_b, sunset_r - sunset_b])
+		_check(absf(night_rgb - day_rgb) > 5.0 and night_dist > 15.0, "(e) gece gorunumu gunduzden farkli", "day RGB=%.2f night RGB=%.2f parlaklik_farki=%.2f renk_uzakligi=%.2f" % [day_rgb, night_rgb, night_rgb - day_rgb, night_dist])
 		_check(bool(((vis_results[3]["render"] as Dictionary).get("rain_visible", false))) and int(((vis_results[3]["render"] as Dictionary).get("rain_amount", 0))) > 0, "(e) yagmur partikulleri aktif", "rain_amount=%d" % int(((vis_results[3]["render"] as Dictionary).get("rain_amount", 0))))
 		_check(String(((vis_results[3]["audio"] as Dictionary).get("weather", ""))) == "rain", "(e) Settings.weather=rain -> AudioDirector.set_weather", "audio_weather=%s" % String(((vis_results[3]["audio"] as Dictionary).get("weather", ""))))
 	if settings != null:
@@ -602,12 +630,12 @@ func _ready() -> void:
 	if jf:
 		jf.store_string(JSON.stringify(_results, "  "))
 		jf.close()
+	var final_line := "FINAL_WINDOW PASS" if _failed == 0 else "FINAL_WINDOW FAIL"
+	_log(final_line)
 	if _log_file:
 		_log_file.close()
 		_log_file = null
 	if _failed > 0:
-		_log("FINAL_WINDOW FAIL")
 		get_tree().quit(1)
 	else:
-		_log("FINAL_WINDOW PASS")
 		get_tree().quit(0)

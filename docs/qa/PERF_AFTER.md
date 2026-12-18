@@ -120,6 +120,8 @@ Ek göstergeler (after): `OBJECT_COUNT` 4102 (q0 menü) – 4318 (q0 düz) (base
 - Statik bellek `MEMORY_STATIC` süreç içi değerdir; VRAM, GPU sürücü tahsisi, disk/IO veya ısı ölçülmedi. nvidia-smi yalnız ölçüm öncesi boşta okundu.
 - Baseline dosyalarına dokunulmadı; `docs/qa/baseline_snapshot/` yalnız yedektir. After probe kopyası da orijinal `perf_probe.gd`'yi değiştirmedi.
 - Headless modda GPU sayaçları sahte (draw=0) olduğundan bu rapordaki tüm sayılar gerçek pencereden alınmıştır; headless yalnız probe sağlığı için kullanılmadı bu raporda.
+- **Yan etki notu:** `perf_probe_after` (baseline probe gibi) `DriverProfile` yolunu izole etmiyordu; gerçek pencerede `main._start_session()` profili kullandığı için `user://flyby_profile.cfg` oluştu (başlangıçta kullanıcıda yoktu). Ölçüm sonrası bu dosya silindi; sayılara etkisi yoktur. Sonraki `final_window_probe` profil yolunu izole etti. Bu rapordaki 9 koşu, dosya yazımı dışında kullanıcı ayarlarını kalıcı değiştirmedi (`Settings.quality` çıkışta geri yüklendi).
+- **Ek gözlem (bu matrisin parçası değil):** Final gerçek pencere sondasında kalite 2 `monza_lmh` yarışında (4 AI grid) kısa 2 s örneklerde ort. FPS 60.66–60.69 kaldı; gündüz/gece/yağmur presetlerinde draw 697–936, üçgen 1.11–1.76M, statik bellek 123.5–126.3 MiB ölçüldü; night/rain'de tek 19.527 ms'lik kare (min 51.21 FPS) görüldü. Ayrıntı: [`FINAL_DOGRULAMA.md`](FINAL_DOGRULAMA.md) §6.
 
 ## 7. Ham veri ve tekrar üretme
 - After: [`docs/qa/perf_after.json`](perf_after.json) (9/9 koşul, `complete: true`), [`docs/qa/perf_after_raw.txt`](perf_after_raw.txt), canlı log [`docs/qa/_perf_after_live.txt`](_perf_after_live.txt).
