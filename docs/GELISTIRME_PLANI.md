@@ -96,3 +96,32 @@ Başlangıç: 2026-12-18 08:22 (Europe/Istanbul) · Hedef bitiş: 14:22 · Basel
 
 - 08:22–08:32 — Kullanıcı hedefi onayladı: Flyby Motorsports; otonom 6 saat, Kaggle/TRELLIS.2 kullanımı serbest, GitHub "istediğin gibi". Chrome'da Felon-S hesabı ve depo doğrulandı; `flymootr` adında depo yok.
 - 08:30 — Baseline `qa_probe` PASS (2898 yerleşim / 0 hatalı temas); gerçek pencere menü görüntüsü alındı (111 draw call, 513 obje). Godot autoload enjeksiyonu temizlendi.
+
+## Tur 3 sonuçları (12:40 itibarıyla)
+
+### Tamamlananlar
+
+- [x] **M1 Keşif/baseline:** `baseline-tur3-f81851c` etiketi, `backup/tur3-baseline`, `docs/rollback/R-003/*.orig`, plan/karar kaydı; 6 ajan worktree'si (`wt-gorsel`, `wt-araclar`, `wt-modlar`, `wt-arayuz`, `wt-ses`, `wt-qa`) + lead (`wt-lead`).
+- [x] **M2 TRELLIS.2 üretimi:** `seekout/flyby-trellis-tur3` T4 kernel COMPLETE; `flyby_lmh_v2`, `vortex_gt3`, `aurora_lmh` üretildi ve indirildi. Dört TRELLIS aracı (APEX V10 GT3 + üç yeni) 76k üçgene indirildi, tekerleri ayrıldı, 2048² WebP dokular korundu.
+- [x] **M3 Görsel devrim:** `RenderDirector`, gökyüzü shader'ı, ACES ton eşleme, `PostFX` (hız bulanıklığı/kromatik/yağmur damlası/bloom/grade), 8 PBR doku seti, `TrackDressing` (pano, LED, bayrak, seyirci, dağ, balon), `VehicleFX` (duman, toz, sprey, alev, far, stop, disk). Gündüz / gün batımı / gece / yağmur presetleri gerçek pencerede görüldü.
+- [x] **M4 Yeni araçlar:** 5 sürülebilir araç — Midnight Velocity GT-P (legacy), APEX V10 GT3, FLYBY Hypercar LMH (v2 siyah-altın), Vortex GT3, Aurora LMH. `CarProfiles` ile araç başına fizik; phantom lineer sönümleme düzeltildi (170 km/h tavanı → 279–331 km/h). Showroom kadrajı ve TRELLIS roof-cam eklendi.
+- [x] **M5 Modlar/oynanış:** YARIŞ (4 AI, 4 tur, P5 grid, canlı sıralama, sonuç overlay), SIRALAMA (3 tur, S1/S2/S3, canlı delta, Altın/Gümüş/Bronz, hayalet kayıt/oynatma), ERS (Shift + dokunmatik, %60 başlangıç, tork ×1.24–1.30), mod-farkında HUD, dokunmatik ERS. **Grid rollout hayalet tur hatası** (`TUR 2/4` + hatalı "tur geçersiz") bulundu ve düzeltildi; AI hızı yeni fiziğe göre 1.14'e kalibre edildi (~1:42–1:49 turlar).
+- [x] **M6 Ses/arayüz:** 4 özgün parça + 16 SFX/ambiyans (CC0), `AudioDirector` autoload, araç bazlı `EngineAudio` profilleri; ana menü/showroom/pause/ayarlar yenilendi, YARIŞ ve SIRALAMA aktif, hızlı saat/hava seçicileri, 5 araçlı roster.
+- [x] **Profil/başarımlar (lead):** `DriverProfile` autoload, 14 başarım, kalıcı istatistikler, animasyonlu bildirim kartı; yeni neon uygulama ikonu.
+- [x] **Testler:** `qa_probe` PASS; `modlar_probe` 243 PASS / 0 FAIL; `qa_araclar_probe` PASS (5 araç); `test_driver_profile` PASS; `lap_driver` 120 Hz PASS 118.653 s (0 ihlal, maks 278.5 km/h); gerçek pencere YARIŞ grid fix, roof-cam, showroom 5 araç doğrulandı.
+- [ ] **GitHub:** tüm dallar `main`'de birleştirildi (merge commit'leri); `v2.0.0` etiketi, push ve Chrome doğrulaması kapanışta yapılacak.
+
+### Hâlâ kırmızı olanlar / yapılmayanlar
+
+- Android APK derlemesi ve fiziksel cihaz testi yapılmadı (export şablonları/Android SDK doğrulanmadı).
+- TRELLIS modellerinde yakın plan çamurluk çevresi sadeleştirme izleri ve GLB içi geçersiz UID uyarıları (yükleme metin yoluyla sorunsuz) devam ediyor.
+- Sentetik `gorsel_capture.gd` yağmur-sprey yakalamasında tek karede aşırı pozlama görülmüştü; normal oyun akışında (final main, 159 km/h yağmur sürüşü) tekrarlanmadı. Sentetik koşucu deneysel olarak bırakıldı.
+- Eski `--autotest` zayıf (aracı çime sürüp 0 km/h ile PASS verebiliyor); asıl kapı `lap_driver` + yeni problar.
+- AI rakipleri kinematik spline (fizik gövdesi değil); ses öznel dinleme yapılmadı; ölçümler masaüstü GL Compatibility (RTX 5060), mobil cihaz ölçümü değil.
+- Önceki turlardan kalan düşük öncelikli statik pist bulguları (tabela yönü, lastik duvarı boşlukları, bariyer katlanması, normaller) için güncel durum `docs/qa/FINAL_DOGRULAMA.md` / `TRACK_BULGULARI.md` içinde raporlandı.
+
+### Süre kullanımı
+
+- Planlanan: 6,00 saat (08:22–14:22). Kullanıcı 12:07'de ek süre verdi ("4 saat var, istersen ekstra devam et").
+- Gerçekleşen aktif çalışma: 08:22–09:30 ajan turu (~1,1 sa), 09:30–12:03 sistem kesintisi (ajanlar yarıda kaldı; dosyalar korundu), 12:03–12:40 devralma + entegrasyon + doğrulama + belge (~0,6 sa). Kapanış 14:00 öncesi hedeflendi.
+- Sapma: Ajan oturumları 09:30 civarında `UNKNOWN` ile kesildi; araç ve görsel ajanların commit edilmemiş çıktıları kayıp olmadan devralındı (TRELLIS çıktıları `flyby-work/trellis3` ve `wt-araclar` içinde hazırdı).

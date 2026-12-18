@@ -127,3 +127,14 @@ Koordinasyon notu gereği QA ölçümü sırasında (09:02 öncesi) açık pence
 - README / sürüm notları güncellenmedi (lead günceller).
 - Tam gerçek-zamanlı 4 turluk yarış insan/otomatik sürücüyle baştan sona gerçek pencerede sürülmedi; yarış akışı başsız deterministik simülasyon + gerçek pencerede countdown/grid, sürüş ortası, sonuç ekranı ve overlay buton testleriyle doğrulandı.
 - Fiziksel ERS ivme kazanımı (boost_scale tork etkisi) araçlar dalı bu worktree'de olmadığı için ölçülmedi; entegrasyon sonrası doğrulanmalı.
+
+---
+
+## 7. Lead entegrasyon güncellemesi (final main)
+
+- `gelistirme/modlar` tüm commit'leri (`6574951` dahil) `main`'e birleştirildi; `scripts/vehicle/car.gd` araçlar dalından geldi, `boost_scale` artık gerçek: `modlar_probe` 243 PASS / 0 FAIL (önceden "bu worktree'de boost_scale yok" notu vardı; artık `car.boost_scale her karede ERS moduluyle senkron` kontrolleri geçiyor).
+- **AI kalibrasyonu:** Phantom lineer sönümleme düzeltilip araçlar 279–331 km/h sınıfına çıkınca `AI_BASE_SPEED_FACTOR` 1.17 → **1.14** yapıldı. Probe çıktısı: AI en iyi turlar **102.067 / 104.850 / 106.817 / 109.433 s** (1:42.1–1:49.4), 4 turluk finişler **416.267–444.850 s** (6:56.3–7:24.9), 61 sıra değişimi. Probe'daki "ilk tur" kontrolü 115 s → 125 s güncellendi (en yavaş AI'ın grid çıkışlı ilk turu ~116 s).
+- **Kritik gerçek-pencere hatası bulundu ve düzeltildi:** YARIŞ gridinde oyuncu start çizgisinin gerisinde (indeks 2861) başladığı için ilk çizgi geçişi `_left_start_area=true` ile hayalet bir tur tamamlıyor, yarış hemen `TUR 2/4` ve "TUR GEÇERSİZ" gösteriyordu. `_race_grid_crossed` bayrağı eklendi: ilk geçiş yalnızca tur 1'i başlatır, süre silinmez. Gerçek pencerede APEX ile doğrulandı: çizgi öncesi `lap=1, last_lap=-1`; çizgi geçildikten sonra `grid_crossed=true, lap=1, last_lap=-1, lap_invalid=false, msg=""`, HUD `TUR 1/4 · P5/5`.
+- **Ses kancaları:** `main.gd` artık `AudioDirector.set_mode("menu"/"practice"/"race"/"time_attack"/"results")`, `play_sfx("countdown_beep"/"countdown_go"/"lap_complete"/"new_record"/"penalty"/"boost_start")`, `set_boost_active`, `set_weather`, `set_wind_active`, `_audio.set_car_profile(car_id)` çağrılarını yapıyor. Gerçek pencerede YARIŞ `race_theme`, SIRALAMA `time_attack_theme`, menü `menu_theme`, LMH pratiği `race_theme` (-3.5 dB) ve `engine_profile=monza_lmh` doğrulandı; yağmurda `rain_loop` aktif.
+- **Kamera:** TRELLIS araçlarda eski kaput kamerası gövde içinde siyah ekran veriyordu; roof-cam eklendi (`apex_v10` ve `monza_lmh` ile gerçek pencerede doğrulandı) ve showroom kadrajı büyük modeller için genişletildi.
+- **Profil:** `DriverProfile` yalnızca normal pencereli oyunda kayıt tutar (headless testler ve autotest hariç); YARIŞ/SIRALAMA/ERS/pit olaylarına bağlandı. Gerçek pencerede profil önizlemesinde "İLK KONTAK" bildirimi görüldü.
