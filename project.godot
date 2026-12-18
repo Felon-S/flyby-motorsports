@@ -30,7 +30,7 @@ driver/enable_input=true
 InputSetup="*res://scripts/input_setup.gd"
 Settings="*res://scripts/settings.gd"
 TouchInput="*res://scripts/touch_input.gd"
-
+DriverProfile="*res://scripts/gameplay/driver_profile.gd"
 [display]
 
 window/size/viewport_width=1600
