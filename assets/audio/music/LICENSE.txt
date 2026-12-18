@@ -1,0 +1,28 @@
+Flyby Motorsports — Orijinal Muzik Calismalari (Tur 3)
+=====================================================
+
+Dosyalar:
+  menu_theme.ogg          "Midnight Grid"     D minor, 92 BPM, 24 bar (62.609 s), dongu
+  race_theme.ogg          "Full Throttle Grid" E minor, 128 BPM, 32 bar (60.000 s), dongu
+  time_attack_theme.ogg   "Clockwork Apex"    C minor, 140 BPM, 24 bar (41.143 s), dongu
+  victory_sting.ogg       "Chequered Flag"    D major fanfar, tek atimlik (13.629 s)
+
+Lisans: CC0 1.0 Universal (kamu mali / public domain dedication).
+Bu parcalar Flyby Motorsports Tur 3 ses/muzik ajani tarafindan, bu depodaki
+tools/audio_gen/make_music.py ve tools/audio_gen/synth_core.py betikleriyle
+sifirdan, tamamen matematiksel sentezle uretilmistir (pad/supersaw, arpej,
+FM zil, bas, sentetik davul, riser, dairesel reverb ve delay).
+
+- Hicbir ucuncu taraf kayit, ornek, loop, MIDI dosyasi, ses bankasi veya
+  hazir melodi kullanilmamistir; telif/lisans riski yoktur.
+- Parcalar daha once baska bir eserden turetilmemistir; akor yuruyusleri ve
+  melodiler bu proje icin yazilmistir (bilinen kamu mali progresyonlar
+  disinda birebir kopya degildir).
+- Uretim: Python 3.12 + numpy 2.5 + scipy 1.18; OGG Vorbis (libvorbis VBR q6,
+  44.1 kHz stereo, 16-bit kaynak WAV'den kodlanmistir).
+- Teknik olcumler: tools/audio_gen/audio_metrics.json ve
+  docs/ajan-raporu-ses.md.
+
+Mevcut motor kayitlari (assets/audio/engine/) bu lisansin disindadir; onlarin
+kendi LICENSE.txt dosyasindaki CC BY 4.0 sartlari gecerlidir ve
+degistirilmemistir.
