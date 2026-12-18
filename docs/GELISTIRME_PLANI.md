@@ -118,7 +118,7 @@ Başlangıç: 2026-12-18 08:22 (Europe/Istanbul) · Hedef bitiş: 14:22 · Basel
 - Sentetik `gorsel_capture.gd` yağmur-sprey yakalamasında tek karede aşırı pozlama görülmüştü; normal oyun akışında (final main, 159 km/h yağmur sürüşü) tekrarlanmadı. Sentetik koşucu deneysel olarak bırakıldı.
 - Eski `--autotest` zayıf (aracı çime sürüp 0 km/h ile PASS verebiliyor); asıl kapı `lap_driver` + yeni problar.
 - AI rakipleri kinematik spline (fizik gövdesi değil); ses öznel dinleme yapılmadı; ölçümler masaüstü GL Compatibility (RTX 5060), mobil cihaz ölçümü değil.
-- Önceki turlardan kalan düşük öncelikli statik pist bulguları (tabela yönü, lastik duvarı boşlukları, bariyer katlanması, normaller) için güncel durum `docs/qa/FINAL_DOGRULAMA.md` / `TRACK_BULGULARI.md` içinde raporlandı.
+- Önceki turlardan kalan düşük öncelikli statik pist bulguları (A: ters tabela/marshal yönü, B: lastik duvarı görsel–collider boşlukları, C: bariyer katlanması, D: normalsiz 9 lit mesh) bu turda düzeltilmedi; QA `track_audit` ile dördü de aynen doğrulandı (`docs/qa/TRACK_BULGULARI.md` §7).
 
 ### Süre kullanımı
 

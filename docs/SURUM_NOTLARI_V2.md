@@ -27,7 +27,7 @@ Tarih: 2026-12-18 · Baseline: `f81851c` (v1.2 / QA round 2) · Sürüm: `v2.0.0
 | Gerçek pencere showroom | PASS — 5 araç da dokulu, doğru yönde, tekerleri yerinde; `01/05`…`05/05` roster |
 | Gerçek pencere kameralar | PASS — legacy GTP kaput; TRELLIS roof-cam siyah değil (LMH y=2.18, parlak sahne); kokpit görünürlüğü |
 | Gerçek pencere ses | PASS — menü `menu_theme`, yarış `race_theme`, sıralama `time_attack_theme`, LMH profili `monza_lmh`, yağmur `rain_loop` |
-| Performans (gerçek pencere, 1600×900) | Ayrıntılar `docs/qa/PERF_AFTER.md` — QA final raporu |
+| Performans (gerçek pencere, 1600×900, vsync açık) | 9/9 koşu: ort FPS **60.00–60.01** (tavan), min 53.96–58.48, p95 kare **16.822–16.935 ms**; baseline'a göre FPS düşüşü yok. Kalite 0 hafif (üçgen −%40…−%57, viraj draw −%5); kalite 1/2'de draw +%7…+%55, üçgen menü/düzde +%26…+%80 (q2 menü 1.01M, 572 draw ort./614 maks.). Statik bellek 95.6–100.0 → 109.0–116.2 MiB (+13.4…+16.3 MiB). Fizik ort. 0.55–0.91 ms (120 Hz bütçesi 8.33 ms). Ayrıntılar `docs/qa/PERF_AFTER.md`. |
 
 ### Araç performansı (düz zemin, 120 Hz, başsız prob)
 
@@ -71,7 +71,8 @@ Altın **< 1:36.000**, Gümüş **< 1:46.000**, Bronz **< 1:58.000**. Otomatik t
 - **Hava durumu fiziği:** Yağmur görsel/işitsel atmosfer sağlar; lastik tutuşu kuru zemin profiliyle aynıdır (bu sürümde ıslak zemin fiziği eklenmedi).
 - **Sentetik görsel yakalama:** `tests/gorsel_capture.gd` yağmur-sprey otomatik yakalamasında tek kare aşırı pozlama; normal oyun akışında tekrarlanmadı.
 - **Eski `--autotest`:** Zayıf kalıyor (duvara/çime sürüp PASS verebiliyor); yerini `lap_driver` + yeni problar alır. `autotest_wrapper` yalnız tarihsel uyumluluk için tutulur.
-- **Statik pist bulguları:** Görsel ajanın `track.gd` düzenlemeleriyle bir kısmı ele alındı; güncel durum `docs/qa/FINAL_DOGRULAMA.md` ve `TRACK_BULGULARI.md` içindedir.
+- **Statik pist bulguları:** QA `track_audit` sonrası A–D dört başlık (ters pano/marshal yönü, lastik duvarı görsel–collider boşlukları, iç bariyer katlanması, normalsiz 9 lit mesh) hâlâ geçerlidir; bu turda düzeltilmedi. Ayrıntılar `docs/qa/TRACK_BULGULARI.md` §7.
+- **Performans maliyeti:** VSync açık olduğundan GPU başlık payı (headroom) ölçülmedi. Kalite 1/2'de draw call ve üçgen sayısı baseline'a göre arttı; düşük/orta kalite mobil için önerilir. Ölçümler tek koşu (3 s) olup Chrome baseline'da açıktı, after'da kapalıydı.
 
 ## Geri dönüş
 

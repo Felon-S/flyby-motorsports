@@ -17,7 +17,7 @@ Ajan: `gorsel` (worktree `wt-gorsel`, dal `gelistirme/gorsel`) · Lead tamamlama
 
 - `scripts/settings.gd`: `time_of_day`, `weather`, `quality` için setter'lar ve `changed` sinyali; değerler doğrulanır ve `user://flyby_settings.cfg` içine kaydedilir.
 - `scripts/main.gd`: `_build_environment()` artık `RenderDirector` ekler; `_ready()` sırasında `PostFX`, `TrackDressing`, `VehicleFX` düğümlerini kurar. `PostFX` HUD (10), dokunmatik (15) ve menülerin (20) altında kaldığı için arayüz okunaklılığı korunur.
-- `scripts/track/track.gd`: PBR materyalleri ve düşük öncelikli statik bulgular için iyileştirmeler; `tests/qa_probe.tscn` PASS (yüzey adları/çarpışmalar bozulmadı).
+- `scripts/track/track.gd`: PBR materyalleri ve doku/parlaklık iyileştirmeleri; `tests/qa_probe.tscn` PASS (yüzey adları/çarpışmalar bozulmadı). QA `track_audit` sonrası önceki A–D statik bulguları (ters pano/marshal yönü, lastik duvarı görsel–collider boşlukları, bariyer katlanması, normalsiz 9 lit mesh) bu turda ele alınmadı; güncel durum `docs/qa/TRACK_BULGULARI.md` §7.
 
 ## Doğrulama ve ekran görüntüleri
 
