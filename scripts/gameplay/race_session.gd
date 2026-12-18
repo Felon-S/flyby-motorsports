@@ -29,16 +29,20 @@ const AI_BASE_SPEED_FACTOR := 1.17
 # polesitter defends a slower race pace.
 var driver_pool: Array[Dictionary] = [
 	{"id": "ai_veloce", "name": "S. YILMAZ", "team": "VELOCE RACING", "number": 7,
-		"color": Color(1.0, 0.80, 0.16), "pace": 0.945, "mistake_rate": 0.040,
+		"color": Color(0.94, 0.32, 0.25), "paint": Color(0.70, 0.12, 0.11),
+		"pace": 0.945, "mistake_rate": 0.040,
 		"aggression": 0.55, "reaction": 0.24, "lane_wave": 0.30, "phase": 0.4, "top_speed": 69.0},
 	{"id": "ai_corsa", "name": "D. RICCI", "team": "CORSA NERA", "number": 12,
-		"color": Color(0.28, 0.76, 1.0), "pace": 0.918, "mistake_rate": 0.060,
+		"color": Color(0.30, 0.54, 0.98), "paint": Color(0.14, 0.28, 0.66),
+		"pace": 0.918, "mistake_rate": 0.060,
 		"aggression": 0.42, "reaction": 0.32, "lane_wave": 0.38, "phase": 2.1, "top_speed": 68.0},
 	{"id": "ai_nordic", "name": "K. ANDERSEN", "team": "NORDIC MOTOR", "number": 21,
-		"color": Color(0.36, 0.94, 0.50), "pace": 0.972, "mistake_rate": 0.035,
+		"color": Color(0.24, 0.84, 0.52), "paint": Color(0.09, 0.44, 0.27),
+		"pace": 0.972, "mistake_rate": 0.035,
 		"aggression": 0.68, "reaction": 0.19, "lane_wave": 0.28, "phase": 4.0, "top_speed": 69.2},
 	{"id": "ai_katana", "name": "T. OKADA", "team": "KATANA GP", "number": 44,
-		"color": Color(0.86, 0.45, 1.0), "pace": 0.995, "mistake_rate": 0.030,
+		"color": Color(1.0, 0.80, 0.24), "paint": Color(0.86, 0.62, 0.18),
+		"pace": 0.995, "mistake_rate": 0.030,
 		"aggression": 0.80, "reaction": 0.14, "lane_wave": 0.32, "phase": 5.3, "top_speed": 69.6},
 ]
 

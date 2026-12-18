@@ -14,6 +14,7 @@ var driver_name := ""
 var team_name := ""
 var car_number := 0
 var color := Color.WHITE
+var paint := Color(0.8, 0.8, 0.8)
 var pace := 0.95
 var mistake_rate := 0.04
 var aggression := 0.5
@@ -62,6 +63,7 @@ func configure(p_track: RaceTrack, p_driver: Dictionary, p_race_length: float, p
 	team_name = String(p_driver.get("team", "TAKIM"))
 	car_number = int(p_driver.get("number", 0))
 	color = p_driver.get("color", Color.WHITE)
+	paint = p_driver.get("paint", color)
 	pace = float(p_driver.get("pace", 0.95))
 	mistake_rate = float(p_driver.get("mistake_rate", 0.04))
 	aggression = float(p_driver.get("aggression", 0.5))
@@ -96,16 +98,18 @@ func _build_visual() -> void:
 		if mat is BaseMaterial3D:
 			var m: BaseMaterial3D = (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
 			var base := m.albedo_color
-			# Multiply the livery with the team colour and add a subtle team glow so
-			# the four rivals read apart at a glance from the chase camera.
+			# Keep the original textured livery (dark carbon/navy with accent
+			# stripes) and apply a restrained paint tint: every channel stays at
+			# or below 1.0, no emission glow, so rivals read as painted race cars
+			# instead of neon toys.
+			var mix := 0.88
 			m.albedo_color = Color(
-				clampf(base.r * lerpf(0.9, color.r, 0.9), 0.0, 1.0),
-				clampf(base.g * lerpf(0.9, color.g, 0.9), 0.0, 1.0),
-				clampf(base.b * lerpf(0.9, color.b, 0.9), 0.0, 1.0),
+				clampf(base.r * lerpf(1.0, paint.r, mix), 0.0, 1.0),
+				clampf(base.g * lerpf(1.0, paint.g, mix), 0.0, 1.0),
+				clampf(base.b * lerpf(1.0, paint.b, mix), 0.0, 1.0),
 				base.a)
-			m.emission_enabled = true
-			m.emission = color
-			m.emission_energy_multiplier = maxf(m.emission_energy_multiplier, 0.28)
+			m.emission_enabled = false
+			m.emission = Color(0.0, 0.0, 0.0, 1.0)
 			body.set_surface_override_material(s, m)
 
 
@@ -113,6 +117,10 @@ func race_progress() -> float:
 	var length := race_length
 	if length <= 0.0:
 		return total_distance
+	if finished:
+		# A finisher holds the finish-line progress so live gap estimates stay
+		# stable while the car cruises and the rest of the field comes home.
+		return float(total_laps) * length
 	var lap_pos := fposmod(total_distance, length)
 	if lap_pos > length - 120.0:
 		lap_pos -= length

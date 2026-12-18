@@ -336,6 +336,23 @@ func _test_race_mode() -> void:
 	_check(is_instance_valid(m.race_session), "RaceSession olustu")
 	var rs = m.race_session
 	_check(rs.get_ai_count() == 4, "4 AI rakip")
+	var paint_ok := true
+	var paint_tones := {}
+	for ai in rs.ai_racers:
+		var body_mesh := ai.get_node_or_null("Visual/BodyMesh") as MeshInstance3D
+		if body_mesh == null or body_mesh.mesh == null:
+			paint_ok = false
+			continue
+		var mat := body_mesh.get_active_material(0) as BaseMaterial3D
+		if mat == null or mat.albedo_texture == null or mat.emission_enabled:
+			paint_ok = false
+			continue
+		var c := mat.albedo_color
+		if c.r > 1.0 or c.g > 1.0 or c.b > 1.0 or c.r < 0.0 or c.g < 0.0 or c.b < 0.0:
+			paint_ok = false
+		paint_tones["%0.2f_%0.2f_%0.2f" % [c.r, c.g, c.b]] = true
+	_check(paint_ok, "AI gövde materyalleri: dokulu livery korunur, albedo <= 1.0, emission kapalı")
+	_check(paint_tones.size() == 4, "4 AI aracının gövde tonu birbirinden farklı (%d ton)" % paint_tones.size())
 	_check(m.ers.ready_for_session and is_equal_approx(float(m.ers.energy), 60.0), "yarista ERS %60 baslar")
 	_check(rs.player_grid_index() == m._track_index, "oyuncu grid slotunda (indeks %d)" % m._track_index)
 	_check(absf(m._car.global_position.distance_to(rs.player_grid_transform().origin)) < 0.6, "oyuncu araci grid transformunda")
@@ -473,6 +490,11 @@ func _test_race_mode() -> void:
 	_check(is_equal_approx(float(m.ers.energy), 60.0) and m.ers.ready_for_session, "TEKRAR YARIS: ERS %60 reset")
 	_check(m.race_session.get_player_position() == 5, "TEKRAR YARIS: oyuncu yine P5 gridde")
 	var rs2 = m.race_session
+	# Pause menu's "Yeniden Başlat" (_restart) must stay race-aware.
+	m._restart()
+	_check(m.game_mode == "race" and m._phase == 2 and is_instance_valid(m.race_session), "pause _restart yarista yeni yaris + COUNTDOWN")
+	_check(m.race_session.get_instance_id() != rs2.get_instance_id() and m.race_session.get_ai_count() == 4, "pause _restart yeni RaceSession + 4 AI")
+	rs2 = m.race_session
 	m._begin_race()
 	# Player finishes before the AI: fastest classification must be P1.
 	for t_lap in [93.0, 92.4, 92.9, 92.1]:
