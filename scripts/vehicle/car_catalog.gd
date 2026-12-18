@@ -17,12 +17,12 @@ static func get_cars() -> Array[Dictionary]:
 		{
 			"id": "apex_v10",
 			"name": "APEX V10 GT3",
-			"class_tag": "FIA GT3 · RWD",
-			"specs": "540 BG  ·  1245 KG  ·  YAKINDA",
-			"desc": "Atmosferik V10 motorlu dayanıklılık yarışçısı. Gelecek güncellemede eklenecek.",
-			"unlocked": false,
+			"class_tag": "FIA GT3 · RWD · V10",
+			"specs": "560 BG  ·  1245 KG  ·  5.2L V10  ·  8800 D/D",
+			"desc": "5.2 litrelik atmosferik V10'un 8800 devirlik çığlığı. Arkadan itişli, dengeli ve güçlü frenli gerçek bir GT3 dayanıklılık yarışçısı.",
+			"unlocked": true,
 			"accent": Color(0.235, 0.792, 0.945),
-			"stats": {"speed": 83, "accel": 81, "braking": 80, "grip": 87},
+			"stats": {"speed": 86, "accel": 82, "braking": 88, "grip": 88},
 		},
 		{
 			"id": "monza_lmh",
@@ -36,3 +36,10 @@ static func get_cars() -> Array[Dictionary]:
 		},
 	]
 	return cars
+
+
+static func get_car(car_id: String) -> Dictionary:
+	for car in get_cars():
+		if String(car.get("id", "")) == car_id:
+			return car
+	return {}

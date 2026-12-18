@@ -17,6 +17,12 @@ extends RigidBody3D
 @export var aero_front_coeff := 1.8
 @export var aero_rear_coeff := 2.3
 @export var drag_coeff := 0.92
+## Fraction of total wheel torque sent to the front axle (0 = RWD, 0.42 = AWD).
+@export_range(0.0, 0.75, 0.01) var drive_front_share := 0.0
+## Static front weight distribution (0.5 = 50/50). Used for the centre of mass.
+@export_range(0.3, 0.7, 0.01) var weight_front_ratio := 0.471
+## Centre of mass height offset in body space (negative = below body origin).
+@export var com_height := -0.16
 
 @export_group("Suspension")
 @export var rest_length := 0.37
@@ -55,11 +61,15 @@ extends RigidBody3D
 @export var auto_shift := true
 @export var traction_control := true
 @export var abs_enabled := true
+@export var steer_limit_low_speed := 28.0
+@export var steer_limit_high_speed := 5.2
 
+# Per-car engine/gearbox tables (defaults = MIDNIGHT VELOCITY GT-P).
 # rpm -> Nm (flywheel). Peak torque 640 Nm, ~570 hp.
-const RPM_POINTS := [1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0, 7600.0, 8200.0]
-const TORQUE_POINTS := [310.0, 455.0, 545.0, 605.0, 638.0, 640.0, 585.0, 535.0, 455.0]
-const GEAR_RATIOS := [3.40, 2.55, 2.00, 1.62, 1.34, 1.12]
+var RPM_POINTS := [1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0, 7000.0, 7600.0, 8200.0]
+var TORQUE_POINTS := [310.0, 455.0, 545.0, 605.0, 638.0, 640.0, 585.0, 535.0, 455.0]
+var GEAR_RATIOS := [3.40, 2.55, 2.00, 1.62, 1.34, 1.12]
+const Profiles := preload("res://scripts/vehicle/car_profiles.gd")
 const REVERSE_RATIO := 3.60
 const SUBSTEPS := 8
 const GRAVITY := 9.81
@@ -72,6 +82,14 @@ var controls_locked := false
 var pit_limiter_enabled := false
 var speed_limit_kmh := 60.0
 var tire_compound: int = COMPOUND_MEDIUM
+## Generic torque multiplier used by the ERS / boost system (1.0 = normal).
+## Other systems may write this every physics frame; it scales flywheel torque only.
+var boost_scale := 1.0
+## Currently applied catalogue id ("flyby_gtp", "apex_v10", ...).
+var current_car_id := "flyby_gtp"
+## Diagnostics for tests / showroom: static ride height and visual body lift.
+var static_root_height := 0.0
+var static_body_lift := 0.0
 
 # Output state for HUD, camera and audio.
 var gear := 1
@@ -104,6 +122,8 @@ class WheelState:
 	var width := 0.30
 	var front := false
 	var driven := false
+	## Share of the total wheel torque delivered to this wheel (0.5 = half, RWD rear).
+	var drive_share := 0.0
 	var steer := 0.0
 	var omega := 0.0
 	var spin_visual := 0.0
@@ -161,10 +181,14 @@ func _ready() -> void:
 	# was pushed away (one-way collision).
 	collision_mask = 5
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, -0.16, 0.08)
+	center_of_mass = Vector3(0.0, com_height, wheelbase * (0.5 - weight_front_ratio))
 	continuous_cd = true
 	angular_damp = 0.28
-	linear_damp = 0.02
+	# REPLACE (not ADD) with zero linear damping: otherwise Godot's project default
+	# (0.1/s) plus body damping acted as a ~5 kN brake at speed and capped the car
+	# near 170 km/h. Aerodynamic drag is modelled explicitly in _apply_aero().
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
 	_space = get_world_3d().direct_space_state
 	_ray_exclude = [get_rid()]
 	auto_shift = true
@@ -187,6 +211,7 @@ func _ready() -> void:
 		w.radius = c[4]
 		w.front = c[2]
 		w.driven = c[3]
+		w.drive_share = 0.5 if c[3] else 0.0
 		w.current_length = rest_length
 		w.prev_length = rest_length
 		w.rig = rigs[i]
@@ -227,6 +252,115 @@ func reset_state() -> void:
 		w.brake_mod = 1.0
 		w.spin_visual = 0.0
 	_update_wheel_visuals(0.0)
+
+
+# ---------------------------------------------------------------------------
+# Multi-car configuration (catalogue driven)
+# ---------------------------------------------------------------------------
+## Applies the full physics + visual profile of `car_id` to this car.
+## Safe to call from the garage/showroom (preview) and at any time while driving:
+## motion and engine state are reset, old meshes are released by CarVisual, and
+## the wheel states are re-linked to the freshly built visual rigs.
+func apply_car_config(car_id: String) -> void:
+	var requested := car_id.strip_edges()
+	if requested.is_empty():
+		requested = "flyby_gtp"
+	var p: Dictionary = Profiles.physics(requested)
+	current_car_id = String(p.get("id", "flyby_gtp"))
+
+	# --- chassis / aero ---
+	mass_kg = float(p["mass_kg"])
+	mass = mass_kg
+	wheelbase = float(p["wheelbase"])
+	track_width = float(p["track_width"])
+	aero_front_coeff = float(p["aero_front_coeff"])
+	aero_rear_coeff = float(p["aero_rear_coeff"])
+	drag_coeff = float(p["drag_coeff"])
+
+	# --- suspension ---
+	rest_length = float(p["rest_length"])
+	max_length = float(p["max_length"])
+	min_length = float(p["min_length"])
+	spring_front = float(p["spring_front"])
+	spring_rear = float(p["spring_rear"])
+	damper_bump_front = float(p["damper_bump_front"])
+	damper_rebound_front = float(p["damper_rebound_front"])
+	damper_bump_rear = float(p["damper_bump_rear"])
+	damper_rebound_rear = float(p["damper_rebound_rear"])
+	arb_front = float(p["arb_front"])
+	arb_rear = float(p["arb_rear"])
+
+	# --- tires ---
+	mu_front = float(p["mu_front"])
+	mu_rear = float(p["mu_rear"])
+	front_radius = float(p["front_radius"])
+	rear_radius = float(p["rear_radius"])
+
+	# --- engine / gearbox (per-car tables) ---
+	idle_rpm = float(p["idle_rpm"])
+	redline_rpm = float(p["redline_rpm"])
+	auto_up_rpm = float(p["auto_up_rpm"])
+	auto_down_rpm = float(p["auto_down_rpm"])
+	final_drive = float(p["final_drive"])
+	drivetrain_efficiency = float(p["drivetrain_efficiency"])
+	engine_inertia = float(p["engine_inertia"])
+	RPM_POINTS = p["rpm_points"]
+	TORQUE_POINTS = p["torque_points"]
+	GEAR_RATIOS = p["gear_ratios"]
+	brake_torque_front = float(p["brake_torque_front"])
+	brake_torque_rear = float(p["brake_torque_rear"])
+	handbrake_torque = float(p["handbrake_torque"])
+	drive_front_share = clampf(float(p["drive_front_share"]), 0.0, 0.75)
+	steer_limit_low_speed = float(p["steer_limit_low_speed"])
+	steer_limit_high_speed = float(p["steer_limit_high_speed"])
+	weight_front_ratio = clampf(float(p["weight_front_ratio"]), 0.3, 0.7)
+	com_height = float(p["com_height"])
+	boost_scale = 1.0
+
+	# --- mass properties ---
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.0, com_height, wheelbase * (0.5 - weight_front_ratio))
+	_wheelbase_half = track_width * 0.5
+	var front_each := drive_front_share * 0.5
+	var rear_each := (1.0 - drive_front_share) * 0.5
+	for i in 4:
+		var w := wheels[i]
+		var rear := i >= 2
+		w.attach_local = Vector3(
+			-_wheelbase_half if i % 2 == 0 else _wheelbase_half,
+			0.12,
+			wheelbase * 0.5 if rear else -wheelbase * 0.5
+		)
+		w.radius = rear_radius if rear else front_radius
+		w.front = not rear
+		w.driven = rear or drive_front_share > 0.001
+		w.drive_share = (rear_each if rear else front_each) if w.driven else 0.0
+
+	# --- visual model (CarVisual rebuilds its meshes and rigs) ---
+	var vcfg: Dictionary = Profiles.visual(current_car_id)
+	if is_instance_valid(visual):
+		if visual.has_method("apply_car_config"):
+			visual.apply_car_config(current_car_id)
+		var rigs: Array[Node3D] = visual.get_wheel_rigs()
+		if rigs.size() >= 4:
+			for i in 4:
+				wheels[i].rig = rigs[i]
+				wheels[i].spin_node = rigs[i].get_node_or_null("Spin")
+		# Ground alignment: at static equilibrium the root sits
+		# (front_radius - attach_y + rest_length - static sag) above the road.
+		# The visual body mesh is shifted so its ground plane rests on the road.
+		var static_sag := mass_kg * GRAVITY * weight_front_ratio / (2.0 * spring_front)
+		static_root_height = front_radius - 0.12 + rest_length - static_sag
+		static_body_lift = -static_root_height - float(vcfg.get("mesh_ground_y", 0.0)) + float(vcfg.get("ground_clearance", 0.008))
+		if visual.has_method("set_body_lift"):
+			visual.set_body_lift(static_body_lift)
+
+	reset_state()
+	_update_wheel_visuals(0.0)
+
+
+func get_drive_type() -> String:
+	return "AWD" if drive_front_share > 0.001 else "RWD"
 
 
 func place_at(xform: Transform3D) -> void:
@@ -389,7 +523,7 @@ func _rpm_for_gear(g: int) -> float:
 
 func _update_steering(delta: float) -> void:
 	var spd := clampf(speed_ms, 0.0, 75.0)
-	var limit := deg_to_rad(lerpf(28.0, 5.2, pow(spd / 75.0, 0.60)))
+	var limit := deg_to_rad(lerpf(steer_limit_low_speed, steer_limit_high_speed, pow(spd / 75.0, 0.60)))
 	var target := steer_input * limit
 	if forward_speed > 8.0:
 		var chassis_slip := atan2(linear_velocity.dot(global_basis.x), forward_speed)
@@ -578,7 +712,9 @@ func _update_engine(delta: float) -> void:
 	rpm = lerpf(rpm, _rpm_target, 1.0 - exp(-8.0 * delta))
 	rpm = clampf(rpm, idle_rpm, redline_rpm + 120.0)
 
-	var torque := _engine_torque_at(rpm) * throttle
+	# ERS / boost: a generic torque multiplier written by the gameplay layer.
+	# boost_scale only scales positive flywheel torque (engine braking is unaffected).
+	var torque := _engine_torque_at(rpm) * throttle * maxf(boost_scale, 0.0)
 	if rpm > redline_rpm:
 		torque = 0.0
 	if _shift_timer > 0.0:
@@ -609,20 +745,26 @@ func _update_engine(delta: float) -> void:
 		_engine_torque = (torque * tc_mult - engine_brake) * clutch
 		_engine_torque *= drivetrain_efficiency
 
-	# Differential torque distribution (rear axle).
+	# Torque distribution: drive_front_share splits total wheel torque between axles.
+	# 0.0 = classic RWD (both rear wheels 0.5 each); e.g. 0.42 = AWD with 42 % front.
+	# The limited-slip differential still acts between the two rear wheels.
 	var lsd := 0.0
 	if wheels[2].contact or wheels[3].contact:
 		var diff := wheels[2].omega - wheels[3].omega
 		lsd = clampf(diff * 28.0, -320.0, 320.0)
 
+	var front_each := drive_front_share * 0.5
+	var rear_each := (1.0 - drive_front_share) * 0.5
 	for w in wheels:
 		if not w.driven:
+			w._drive_torque = 0.0
 			continue
 		if rolling_fwd_in_reverse:
 			w._drive_torque = 0.0
 			continue
-		var drive := _engine_torque * total_ratio * 0.5
-		if gear != 0:
+		var share := front_each if w.front else rear_each
+		var drive := _engine_torque * total_ratio * share
+		if gear != 0 and not w.front:
 			if w == wheels[2]:
 				drive -= lsd
 			else:
@@ -670,8 +812,9 @@ func _apply_aero() -> void:
 	downforce_rear = q * aero_rear_coeff
 	drag_force = q * drag_coeff
 	var up := global_basis.y.normalized()
-	var front_pos := global_transform * Vector3(0.0, 0.1, -1.55)
-	var rear_pos := global_transform * Vector3(0.0, 0.15, 1.5)
+	var wb_scale := wheelbase / 2.76
+	var front_pos := global_transform * Vector3(0.0, 0.1, -1.55 * wb_scale)
+	var rear_pos := global_transform * Vector3(0.0, 0.15, 1.5 * wb_scale)
 	apply_force(-up * downforce_front, front_pos - global_position)
 	apply_force(-up * downforce_rear, rear_pos - global_position)
 	if linear_velocity.length_squared() > 0.01:
@@ -725,7 +868,7 @@ func _apply_tire_forces(delta: float) -> void:
 
 		var inertia := 1.35 if w.front else 1.55
 		if w.driven:
-			inertia += engine_inertia * total_ratio * total_ratio * 0.5
+			inertia += engine_inertia * total_ratio * total_ratio * w.drive_share
 
 		var drive_torque: float = w._drive_torque if w.driven else 0.0
 		var brake_torque: float = w._brake_torque
