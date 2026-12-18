@@ -246,18 +246,6 @@ func _ready() -> void:
 	_update_responsive_layout()
 
 
-func _glyph_sized(icon_name: String, color: Color, box: float, glyph_size: float, weight: float) -> Control:
-	var g := UIFX.Glyph.new()
-	g.kind = "icon"
-	g.icon = icon_name
-	g.color = color
-	g.glyph_size = glyph_size
-	g.weight = weight
-	g.custom_minimum_size = Vector2(box, box)
-	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return g
-
-
 func _divider() -> ColorRect:
 	var line := ColorRect.new()
 	line.color = Color(1, 1, 1, 0.075)
