@@ -10,16 +10,22 @@ signal reverse_requested
 signal tc_requested
 signal abs_requested
 signal auto_requested
+signal ers_requested(active: bool)
 
 const TOP_BUTTON_H := 46.0
 const TOP_BUTTON_W := 104.0
 const TOP_ASSIST_W := 60.0
 const TOP_PAUSE_W := 58.0
+const TOP_ERS_W := 88.0
 const PEDAL_W := 108.0
 const PEDAL_H := 300.0
 const STEER_H := 148.0
 
 var car: PrototypeCar
+# ERS button state, mirrored by the race director every frame.
+var ers_active := false
+var ers_energy := 0.0
+var ers_ready := false
 
 var _active := false
 var _steer_target := 0.0
@@ -41,6 +47,7 @@ var _pill_active_style: StyleBoxFlat
 var _reverse_active_style: StyleBoxFlat
 var _rail_style: StyleBoxFlat
 var _pit_pill_style: StyleBoxFlat
+var _ers_active_style: StyleBoxFlat
 
 
 func _ready() -> void:
@@ -67,6 +74,9 @@ func _ready() -> void:
 
 	_rail_style = _style(Color(0.008, 0.014, 0.024, 0.88), Color(0.20, 0.30, 0.40, 0.55), 1, 6)
 	_pit_pill_style = _style(Color(0.14, 0.10, 0.02, 0.88), FlybyUI.YELLOW, 1, 16)
+	_ers_active_style = _style(Color(1.0, 0.40, 0.10, 0.96), Color(1.0, 0.82, 0.55, 1.0), 1, 22)
+	_ers_active_style.shadow_color = Color(1.0, 0.42, 0.10, 0.45)
+	_ers_active_style.shadow_size = 10
 	set_active(false)
 
 
@@ -106,7 +116,7 @@ func reset_inputs() -> void:
 # ---------------------------------------------------------------------------
 func _top_buttons() -> Array[Dictionary]:
 	var gap := 8.0
-	var total := TOP_PAUSE_W + 3.0 * TOP_BUTTON_W + 2.0 * TOP_ASSIST_W + 5.0 * gap
+	var total := TOP_PAUSE_W + 3.0 * TOP_BUTTON_W + 2.0 * TOP_ASSIST_W + TOP_ERS_W + 6.0 * gap
 	var x := (size.x - total) * 0.5
 	var y := 16.0
 	var items: Array[Dictionary] = []
@@ -121,6 +131,8 @@ func _top_buttons() -> Array[Dictionary]:
 	items.append({"rect": Rect2(x, y, TOP_ASSIST_W, TOP_BUTTON_H), "key": "tc", "text": "TC"})
 	x += TOP_ASSIST_W + gap
 	items.append({"rect": Rect2(x, y, TOP_ASSIST_W, TOP_BUTTON_H), "key": "abs", "text": "ABS"})
+	x += TOP_ASSIST_W + gap
+	items.append({"rect": Rect2(x, y, TOP_ERS_W, TOP_BUTTON_H), "key": "ers", "text": "ERS"})
 	return items
 
 
@@ -292,6 +304,8 @@ func _press_button(key: String) -> void:
 			abs_requested.emit()
 		"auto":
 			auto_requested.emit()
+		"ers":
+			ers_requested.emit(not ers_active)
 
 
 func _update_steer(pos: Vector2) -> void:
@@ -346,27 +360,41 @@ func _draw_top_bar() -> void:
 		var abs_on := key == "abs" and is_instance_valid(car) and car.abs_enabled
 		var tc_intervening := tc_on and car.tc_active
 		var abs_intervening := abs_on and car.abs_active
+		var ers_on := key == "ers" and ers_active
 		var style := _pill_style
 		if rev_active:
 			style = _reverse_active_style
+		elif ers_on:
+			style = _ers_active_style
 		elif tc_intervening or abs_intervening:
 			style = _pill_active_style
 		draw_style_box(style, rect)
 		draw_line(
 			Vector2(rect.position.x + 14.0, rect.position.y + 2.0),
 			Vector2(rect.end.x - 14.0, rect.position.y + 2.0),
-			Color(1.0, 1.0, 1.0, 0.28 if rev_active else (0.22 if (tc_on or abs_on) else 0.10)), 1.0, true
+			Color(1.0, 1.0, 1.0, 0.28 if rev_active else (0.30 if ers_on else (0.22 if (tc_on or abs_on) else 0.10))), 1.0, true
 		)
 		var color := Color(0.88, 0.93, 0.97)
-		if rev_active or tc_intervening or abs_intervening:
+		if rev_active or ers_on or tc_intervening or abs_intervening:
 			color = Color.WHITE
+		elif key == "ers":
+			color = FlybyUI.CYAN if ers_ready and ers_energy > 0.5 else Color(FlybyUI.DIM, 0.55)
 		elif key == "tc":
 			color = FlybyUI.GREEN if tc_on else Color(FlybyUI.DIM, 0.55)
 		elif key == "abs":
 			color = FlybyUI.CYAN if abs_on else Color(FlybyUI.DIM, 0.55)
 		var label := "R · AKTİF" if rev_active else String(item["text"])
-		draw_string(font, Vector2(rect.position.x, rect.position.y + rect.size.y * 0.5 + 6.0),
+		var label_y := rect.position.y + rect.size.y * 0.5 + (3.0 if key == "ers" else 6.0)
+		draw_string(font, Vector2(rect.position.x, label_y),
 			label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15 if key != "pause" else 19, color)
+		if key == "ers":
+			# Slim energy well along the bottom of the pill.
+			var well := Rect2(rect.position.x + 12.0, rect.end.y - 11.0, rect.size.x - 24.0, 4.0)
+			draw_rect(well, Color(0.0, 0.0, 0.0, 0.45))
+			var ratio := clampf(ers_energy / 100.0, 0.0, 1.0)
+			if ratio > 0.001:
+				var bar_col := Color.WHITE if ers_on else (FlybyUI.CYAN if ratio > 0.2 else FlybyUI.RED)
+				draw_rect(Rect2(well.position, Vector2(well.size.x * ratio, well.size.y)), bar_col)
 
 
 func _draw_steer() -> void:

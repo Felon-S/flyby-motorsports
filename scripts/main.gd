@@ -13,6 +13,13 @@ const COUNTDOWN_TIME := 3.0
 const MIN_LAP_TIME := 8.0
 const PIT_SERVICE_TIME := 3.5
 const PIT_SPEED_LIMIT := 60.0
+const RACE_LAPS := 4
+const TA_LAPS := 3
+const ErsSystemScript := preload("res://scripts/gameplay/ers_system.gd")
+const RaceSessionScript := preload("res://scripts/gameplay/race_session.gd")
+const TimeAttackScript := preload("res://scripts/gameplay/time_attack.gd")
+const GhostCarScript := preload("res://scripts/gameplay/ghost_car.gd")
+const ResultsOverlayScript := preload("res://scripts/ui/results_overlay.gd")
 
 enum Phase { MENU, CAR_SELECT, COUNTDOWN, RACE }
 
@@ -42,6 +49,18 @@ var message_text := ""
 var countdown_left := COUNTDOWN_TIME
 var camera_mode := 0
 
+# Game modes ("practice" / "race" / "time_attack") and live mode state read by
+# the HUD and tests.
+var game_mode := "practice"
+var records_path := RECORDS_PATH
+var ghost_prefix := "user://flyby_ghost_"
+var race_session = null
+var time_attack = null
+var ers = null
+var race_position := 5
+var race_gap_ahead := -1.0
+var race_gap_behind := -1.0
+
 # Pit state consumed by the HUD.
 var in_pit_lane := false
 var pit_service_active := false
@@ -62,6 +81,12 @@ var _off_track_time := 0.0
 var _flip_time := 0.0
 var _start_light_count := -1
 var _pit_serviced_box := -99
+var _ghost: Node3D = null
+var _results: Control = null
+var _touch_ers_on := false
+var _ers_was_active := false
+var _ta_timing_started := false
+var _ta_sector_mark := 0
 
 # Test mode state.
 var _autotest := false
@@ -93,6 +118,9 @@ func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
 	_car.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_skid.process_mode = Node.PROCESS_MODE_PAUSABLE
+	ers = ErsSystemScript.new()
+	ers.reset_for_menu()
+	_ensure_ers_input()
 	_build_environment()
 	_load_records()
 
@@ -103,6 +131,17 @@ func _ready() -> void:
 		_car_select.visible = false
 		$MenuLayer.add_child(_car_select)
 		$MenuLayer.move_child(_car_select, 1)
+
+	_ghost = GhostCarScript.new()
+	_ghost.name = "GhostCar"
+	add_child(_ghost)
+	_ghost.visible = false
+
+	_results = ResultsOverlayScript.new()
+	_results.name = "ResultsRoot"
+	$MenuLayer.add_child(_results)
+	_results.retry_requested.connect(_on_results_retry)
+	_results.menu_requested.connect(_on_results_menu)
 
 	var settings := get_node_or_null("/root/Settings")
 	if settings and "selected_car_id" in settings:
@@ -117,6 +156,10 @@ func _ready() -> void:
 	_touch.car = _car
 
 	_menu.practice_requested.connect(_enter_car_select)
+	if _menu.has_signal("race_requested"):
+		_menu.race_requested.connect(_start_race_mode)
+	if _menu.has_signal("time_attack_requested"):
+		_menu.time_attack_requested.connect(_start_time_attack)
 	_menu.quit_requested.connect(func() -> void: get_tree().quit())
 	if is_instance_valid(_car_select):
 		_car_select.back_requested.connect(_enter_menu)
@@ -136,6 +179,8 @@ func _ready() -> void:
 		_touch.tc_requested.connect(_toggle_tc)
 	if _touch.has_signal("abs_requested"):
 		_touch.abs_requested.connect(_toggle_abs)
+	if _touch.has_signal("ers_requested"):
+		_touch.ers_requested.connect(_on_ers_toggled)
 
 	if settings:
 		settings.apply_quality()
@@ -231,11 +276,19 @@ func _build_environment() -> void:
 func _enter_menu() -> void:
 	get_tree().paused = false
 	_phase = Phase.MENU
+	game_mode = "practice"
 	race_active = false
 	countdown_left = COUNTDOWN_TIME
 	go_flash = 0.0
 	wrong_way = false
 	lap_invalid = false
+	_close_results()
+	_clear_race_actors()
+	_touch_ers_on = false
+	if ers != null:
+		ers.reset_for_menu()
+	_apply_ers_to_car()
+	_sync_touch_ers()
 	var settings := get_node_or_null("/root/Settings")
 	if settings and "selected_car_id" in settings:
 		_apply_car_config(String(settings.selected_car_id))
@@ -273,7 +326,15 @@ func _enter_menu() -> void:
 func _enter_car_select() -> void:
 	get_tree().paused = false
 	_phase = Phase.CAR_SELECT
+	game_mode = "practice"
 	race_active = false
+	_close_results()
+	_clear_race_actors()
+	_touch_ers_on = false
+	if ers != null:
+		ers.reset_for_menu()
+	_apply_ers_to_car()
+	_sync_touch_ers()
 	_car.controls_locked = true
 	_car.pit_limiter_enabled = false
 	_car.place_at(_track.get_spawn_transform())
@@ -311,6 +372,36 @@ func _apply_car_config(car_id: String) -> void:
 		_car.apply_car_config(car_id)
 
 
+func get_current_car_id() -> String:
+	var settings := get_node_or_null("/root/Settings")
+	if settings and "selected_car_id" in settings:
+		var cid := String(settings.selected_car_id).strip_edges()
+		if not cid.is_empty():
+			return cid
+	return "flyby_gtp"
+
+
+func _apply_requested_car(car_id: String) -> void:
+	var resolved := car_id.strip_edges()
+	if resolved.is_empty():
+		resolved = get_current_car_id()
+	_apply_car_config(resolved)
+	var settings := get_node_or_null("/root/Settings")
+	if settings and "selected_car_id" in settings and not resolved.is_empty():
+		if String(settings.selected_car_id) != resolved:
+			settings.selected_car_id = resolved
+			if settings.has_method("save_settings"):
+				settings.save_settings()
+
+
+func _ensure_ers_input() -> void:
+	if not InputMap.has_action("ers_boost"):
+		InputMap.add_action("ers_boost", 0.2)
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_SHIFT
+		InputMap.action_add_event("ers_boost", ev)
+
+
 func _on_car_previewed(car_id: String) -> void:
 	_apply_car_config(car_id)
 
@@ -333,13 +424,86 @@ func _on_car_confirmed(car_id: String = "") -> void:
 
 
 func _start_practice() -> void:
-	_start_session()
+	_start_session("practice")
 	_countdown()
 
 
-func _start_session() -> void:
+func _start_race_mode(car_id: String = "") -> void:
+	_apply_requested_car(car_id)
+	_start_session("race")
+	race_session = RaceSessionScript.new()
+	race_session.name = "RaceSession"
+	add_child(race_session)
+	race_session.configure(self, _track, _car, RACE_LAPS)
+	_car.place_at(race_session.player_grid_transform())
+	_track_index = race_session.player_grid_index()
+	_left_start_area = false
+	race_position = race_session.get_player_position()
+	race_gap_ahead = -1.0
+	race_gap_behind = -1.0
+	_update_race_live_state()
+	_chase.snap_to_target()
+	_countdown()
+
+
+func _start_time_attack(car_id: String = "") -> void:
+	_apply_requested_car(car_id)
+	_start_session("time_attack")
+	time_attack = TimeAttackScript.new()
+	time_attack.configure(get_current_car_id(), records_path, TA_LAPS, ghost_prefix)
+	_ta_timing_started = false
+	_ta_sector_mark = 0
+	_sync_ghost_from_time_attack()
+	if is_instance_valid(_ghost):
+		_ghost.visible = false
+	_chase.snap_to_target()
+	_countdown()
+
+
+func _clear_race_actors() -> void:
+	if is_instance_valid(race_session) and race_session.has_method("stop"):
+		race_session.stop()
+	if is_instance_valid(race_session):
+		race_session.queue_free()
+	race_session = null
+	time_attack = null
+	_ta_timing_started = false
+	_ta_sector_mark = 0
+	if is_instance_valid(_ghost):
+		_ghost.clear_ghost()
+		_ghost.visible = false
+
+
+func _close_results() -> void:
+	if is_instance_valid(_results) and _results.has_method("hide_overlay"):
+		_results.hide_overlay()
+
+
+func is_results_open() -> bool:
+	return is_instance_valid(_results) and _results.is_open()
+
+
+func _on_results_retry() -> void:
+	match game_mode:
+		"race":
+			_start_race_mode(get_current_car_id())
+		"time_attack":
+			_start_time_attack(get_current_car_id())
+		_:
+			_start_session("practice")
+			_countdown()
+
+
+func _on_results_menu() -> void:
+	_to_menu()
+
+
+func _start_session(mode: String = "practice") -> void:
 	get_tree().paused = false
 	_pause.close()
+	_close_results()
+	_clear_race_actors()
+	game_mode = mode
 	_menu.hide_menu()
 	if is_instance_valid(_car_select):
 		if _car_select.has_method("hide_selector"):
@@ -374,6 +538,14 @@ func _start_session() -> void:
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
 	_apply_starting_compound()
+	_ta_timing_started = false
+	_ta_sector_mark = 0
+	_touch_ers_on = false
+	_ers_was_active = false
+	if ers != null:
+		ers.reset_for_session(get_current_car_id())
+	_apply_ers_to_car()
+	_sync_touch_ers()
 	_chase.snap_to_target()
 
 
@@ -414,6 +586,13 @@ func _begin_race() -> void:
 	_car.controls_locked = false
 	_track.set_start_lights(5, true)
 	_start_light_count = 5
+	_ers_was_active = false
+	if game_mode == "race" and is_instance_valid(race_session):
+		race_session.begin()
+		_update_race_live_state()
+	elif game_mode == "time_attack" and is_instance_valid(time_attack):
+		_ta_timing_started = false
+		_ta_sector_mark = 0
 
 
 func _resume() -> void:
@@ -424,8 +603,13 @@ func _resume() -> void:
 func _restart() -> void:
 	get_tree().paused = false
 	_pause.close()
-	_start_session()
-	_countdown()
+	if game_mode == "race":
+		_start_race_mode(get_current_car_id())
+	elif game_mode == "time_attack":
+		_start_time_attack(get_current_car_id())
+	else:
+		_start_session("practice")
+		_countdown()
 
 
 func _to_menu() -> void:
@@ -436,7 +620,7 @@ func _to_menu() -> void:
 
 
 func _toggle_pause() -> void:
-	if _phase == Phase.MENU or _phase == Phase.CAR_SELECT or _autotest or _shot_mode:
+	if _phase == Phase.MENU or _phase == Phase.CAR_SELECT or _autotest or _shot_mode or is_results_open():
 		return
 	if get_tree().paused:
 		_resume()
@@ -517,6 +701,9 @@ func _notification(what: int) -> void:
 func _handle_back_request() -> void:
 	if _autotest or _shot_mode:
 		return
+	if is_results_open():
+		_on_results_menu()
+		return
 	match _phase:
 		Phase.MENU:
 			if is_instance_valid(_menu) and _menu.has_method("is_settings_open") and _menu.is_settings_open():
@@ -537,6 +724,7 @@ func _process(delta: float) -> void:
 	elif _shot_mode:
 		_process_shot(delta)
 
+	_sync_touch_ers()
 	if get_tree().paused:
 		return
 
@@ -563,6 +751,9 @@ func _process(delta: float) -> void:
 		record_flash = maxf(record_flash - delta, 0.0)
 	if message_timer > 0.0:
 		message_timer = maxf(message_timer - delta, 0.0)
+	if game_mode == "time_attack" and race_active and _ta_timing_started and is_instance_valid(time_attack):
+		var n_t := maxi(_track.centerline.size(), 1)
+		time_attack.update_delta(current_lap_time, float(_track_index) / float(n_t))
 
 
 func _update_start_lights() -> void:
@@ -586,6 +777,8 @@ func _physics_process(delta: float) -> void:
 	_update_track_progress()
 	_update_vehicle_safety(delta)
 	_update_pit(delta)
+	_update_ers(delta)
+	_update_modes(delta)
 
 
 func _update_track_progress() -> void:
@@ -604,11 +797,31 @@ func _update_track_progress() -> void:
 		_left_start_area = false
 		if completed:
 			_complete_lap()
+		elif game_mode == "time_attack" and not _ta_timing_started and is_instance_valid(time_attack):
+			# The grid roller distance is not part of the timed lap: the clock
+			# starts when the car first crosses the start/finish line.
+			_ta_timing_started = true
+			current_lap_time = 0.0
+			_ta_sector_mark = 0
+			record_flash = 0.0
+			time_attack.begin_lap()
+			time_attack.record_sample(0.0, _car.global_transform, _car.throttle_input, _car.brake_input, _car.steer_input)
+			_flash_message("ZAMAN TURU BAŞLADI", 1.4)
 	elif prev <= 8 and idx >= n - 8:
 		if _left_start_area and not lap_invalid:
 			lap_invalid = true
 			_flash_message("TERS YÖN - TUR GEÇERSİZ", 2.2)
 		_left_start_area = false
+
+	if game_mode == "time_attack" and race_active and _ta_timing_started and is_instance_valid(time_attack):
+		var s1 := int(n / 3)
+		var s2 := int((n * 2) / 3)
+		if _ta_sector_mark == 0 and prev < s1 and idx >= s1:
+			_ta_sector_mark = 1
+			time_attack.on_sector(1, current_lap_time)
+		elif _ta_sector_mark == 1 and prev < s2 and idx >= s2:
+			_ta_sector_mark = 2
+			time_attack.on_sector(2, current_lap_time)
 
 	if idx > 20 and idx < n - 20:
 		_left_start_area = true
@@ -616,10 +829,40 @@ func _update_track_progress() -> void:
 
 func _complete_lap() -> void:
 	var lap_time := current_lap_time
+	var valid := not lap_invalid and lap_time >= MIN_LAP_TIME
 	last_lap_time = lap_time
 	current_lap += 1
 	current_lap_time = 0.0
-	var valid := not lap_invalid and lap_time >= MIN_LAP_TIME
+	if game_mode == "time_attack" and is_instance_valid(time_attack):
+		var samples: Array = time_attack.take_lap_samples()
+		var res: Dictionary = time_attack.complete_lap(lap_time, samples, valid)
+		_ta_sector_mark = 0
+		_sync_ghost_from_time_attack()
+		if bool(res.get("valid", false)):
+			var improved_global := false
+			if best_lap_time < 0.0 or lap_time < best_lap_time:
+				best_lap_time = lap_time
+				improved_global = true
+				_save_records()
+				_menu.set_best_lap(best_lap_time)
+				if is_instance_valid(_car_select) and _car_select.has_method("set_best_lap"):
+					_car_select.set_best_lap(best_lap_time)
+			if bool(res.get("new_best", false)) or improved_global:
+				record_flash = 2.7
+				if bool(res.get("new_best", false)) and not improved_global:
+					_flash_message("YENİ KİŞİSEL EN İYİ", 2.6)
+				else:
+					_flash_message("YENİ TUR REKORU", 2.8)
+			else:
+				_flash_message("TUR TAMAMLANDI", 2.0)
+		else:
+			_flash_message("TUR GEÇERSİZ - SÜRE KAYDEDİLMEDİ", 2.6)
+		lap_invalid = false
+		_wrong_way_time = 0.0
+		_off_track_time = 0.0
+		if bool(res.get("finished", false)):
+			_finish_time_attack(res)
+		return
 	if valid:
 		if best_lap_time < 0.0 or lap_time < best_lap_time:
 			best_lap_time = lap_time
@@ -630,12 +873,219 @@ func _complete_lap() -> void:
 				_car_select.set_best_lap(best_lap_time)
 			_flash_message("YENİ TUR REKORU", 2.8)
 		else:
-			_flash_message("TUR TAMAMLANDI", 2.0)
+			if game_mode == "race":
+				_flash_message("TUR %d TAMAMLANDI" % maxi(current_lap - 1, 1), 1.8)
+			else:
+				_flash_message("TUR TAMAMLANDI", 2.0)
 	else:
 		_flash_message("TUR GEÇERSİZ - SÜRE KAYDEDİLMEDİ", 2.6)
 	lap_invalid = false
 	_wrong_way_time = 0.0
 	_off_track_time = 0.0
+	if game_mode == "race" and race_active and is_instance_valid(race_session):
+		var info: Dictionary = race_session.on_player_lap(lap_time, valid)
+		if bool(info.get("finished", false)):
+			_finish_race()
+		else:
+			_update_race_live_state()
+
+
+# ---------------------------------------------------------------------------
+# Mode helpers: race / time attack / ERS
+# ---------------------------------------------------------------------------
+func _update_race_live_state() -> void:
+	if not is_instance_valid(race_session):
+		return
+	var gaps: Dictionary = race_session.get_gaps()
+	race_position = int(gaps.get("position", 1))
+	race_gap_ahead = float(gaps.get("ahead", -1.0))
+	race_gap_behind = float(gaps.get("behind", -1.0))
+
+
+func get_race_gaps() -> Dictionary:
+	if is_instance_valid(race_session):
+		var g: Dictionary = race_session.get_gaps()
+		race_position = int(g.get("position", race_position))
+		race_gap_ahead = float(g.get("ahead", -1.0))
+		race_gap_behind = float(g.get("behind", -1.0))
+		return g
+	var total := 5
+	if is_instance_valid(race_session):
+		total = race_session.get_ai_count() + 1
+	return {"position": race_position, "total": total, "ahead": -1.0, "behind": -1.0, "ahead_name": "", "behind_name": ""}
+
+
+func get_race_total_laps() -> int:
+	if is_instance_valid(race_session):
+		return int(race_session.total_laps)
+	return RACE_LAPS
+
+
+## Player progress in race coordinates: completed laps * lap length plus the
+## signed position along the lap (negative while still behind the start line).
+func get_player_race_progress() -> float:
+	var n := _track.centerline.size()
+	if n <= 0:
+		return 0.0
+	var length := _track.track_length
+	var track_pos := float(_track_index) / float(n) * length
+	if _track_index > n - 60:
+		track_pos -= length
+	return float(maxi(current_lap - 1, 0)) * length + track_pos
+
+
+## Minimap dots for AI rivals (race) and the ghost car (time attack).
+func get_minimap_blips() -> Array:
+	var out: Array = []
+	if game_mode == "race" and is_instance_valid(race_session):
+		for ai in race_session.ai_racers:
+			if is_instance_valid(ai):
+				out.append({"pos": ai.global_position, "color": ai.color, "ghost": false})
+	elif game_mode == "time_attack" and is_instance_valid(_ghost) and _ghost.visible:
+		out.append({"pos": _ghost.global_position, "color": Color(0.42, 0.86, 1.0), "ghost": true})
+	return out
+
+
+func _update_modes(delta: float) -> void:
+	if game_mode == "race" and is_instance_valid(race_session):
+		if race_active:
+			race_session.tick(delta)
+			_update_race_live_state()
+		return
+	if game_mode == "time_attack" and is_instance_valid(time_attack):
+		if race_active and _ta_timing_started:
+			time_attack.record_sample(current_lap_time, _car.global_transform, _car.throttle_input, _car.brake_input, _car.steer_input)
+			_update_ghost_playback()
+		elif is_instance_valid(_ghost):
+			_ghost.visible = false
+
+
+func _sync_ghost_from_time_attack() -> void:
+	if not is_instance_valid(_ghost) or time_attack == null:
+		return
+	if bool(time_attack.ghost_available) and time_attack.ghost_samples.size() >= 2:
+		_ghost.set_samples(time_attack.ghost_samples, time_attack.ghost_lap_time)
+		_ghost.visible = false
+	else:
+		_ghost.clear_ghost()
+
+
+func _update_ghost_playback() -> void:
+	if not is_instance_valid(_ghost) or not is_instance_valid(time_attack):
+		return
+	if not bool(time_attack.ghost_available) or _ghost.get_sample_count() < 2:
+		_ghost.visible = false
+		return
+	if _ta_timing_started:
+		_ghost.play_from(current_lap_time)
+	else:
+		_ghost.visible = false
+
+
+func _enter_results_state() -> void:
+	race_active = false
+	_car.controls_locked = true
+	_touch_ers_on = false
+	if ers != null:
+		ers.stop_deploy()
+	_apply_ers_to_car()
+	if is_instance_valid(_touch):
+		if _touch.has_method("reset_inputs"):
+			_touch.reset_inputs()
+		_touch.set_active(false)
+	if is_instance_valid(_ghost):
+		_ghost.visible = false
+	_audio.set_engine_active(false)
+	_sync_touch_ers()
+
+
+func _finish_race() -> void:
+	if is_instance_valid(race_session) and race_session.has_method("stop"):
+		race_session.stop()
+	_enter_results_state()
+	var rows: Array = []
+	var meta := {"total_laps": RACE_LAPS, "player_position": 0, "mode": "race"}
+	if is_instance_valid(race_session):
+		rows = race_session.results.duplicate(true)
+		meta["player_position"] = int(race_session.player_finish_position)
+	if is_instance_valid(_results):
+		_results.show_race(rows, meta)
+	message_timer = 0.0
+
+
+func _finish_time_attack(res: Dictionary) -> void:
+	_enter_results_state()
+	var data := {
+		"total_laps": TA_LAPS,
+		"best_lap": -1.0, "pb": -1.0,
+		"sectors": [-1.0, -1.0, -1.0], "best_sectors": [-1.0, -1.0, -1.0],
+		"last_result": res, "medal": "", "ghost": false,
+		"new_best": bool(res.get("new_best", false)),
+		"goals": [TimeAttackScript.GOLD_TIME, TimeAttackScript.SILVER_TIME, TimeAttackScript.BRONZE_TIME],
+	}
+	if is_instance_valid(time_attack):
+		data["best_lap"] = time_attack.session_best_lap
+		data["pb"] = time_attack.best_lap_time
+		data["sectors"] = time_attack.session_best_sectors.duplicate()
+		data["best_sectors"] = time_attack.best_sectors.duplicate()
+		data["medal"] = time_attack.medal_for(time_attack.session_best_lap)
+		data["ghost"] = bool(time_attack.ghost_available)
+		data["total_laps"] = time_attack.total_laps
+	if is_instance_valid(_results):
+		_results.show_time_attack(data)
+	message_timer = 0.0
+
+
+func _on_ers_toggled(on: bool) -> void:
+	if not race_active or get_tree().paused:
+		_touch_ers_on = false
+		_sync_touch_ers()
+		return
+	_touch_ers_on = on
+	_sync_touch_ers()
+
+
+func _sync_touch_ers() -> void:
+	if not is_instance_valid(_touch) or ers == null:
+		return
+	_touch.ers_active = bool(ers.active)
+	_touch.ers_energy = float(ers.energy)
+	_touch.ers_ready = bool(ers.ready_for_session) and _phase == Phase.RACE
+
+
+func _apply_ers_to_car() -> void:
+	if not is_instance_valid(_car) or ers == null:
+		return
+	var scale_value := float(ers.boost_scale)
+	if "boost_scale" in _car:
+		_car.set("boost_scale", scale_value)
+	_car.set_meta("ers_boost_scale", scale_value)
+
+
+func _update_ers(delta: float) -> void:
+	if ers == null or not is_instance_valid(_car):
+		return
+	var key_down := false
+	if InputMap.has_action("ers_boost"):
+		key_down = Input.is_action_pressed("ers_boost")
+	ers.holding = _touch_ers_on or key_down
+	var driving := race_active and _phase == Phase.RACE and not get_tree().paused
+	ers.update(delta, _car.throttle_input, _car.brake_input, _car.speed_kmh, driving)
+	_apply_ers_to_car()
+	var is_active := bool(ers.active)
+	if is_active and not _ers_was_active:
+		var audio_director := get_node_or_null("/root/AudioDirector")
+		if audio_director != null and audio_director.has_method("play_sfx"):
+			audio_director.call("play_sfx", "boost")
+		if _audio.has_method("set_boost"):
+			_audio.call("set_boost", true)
+	elif not is_active and _ers_was_active:
+		if _audio.has_method("set_boost"):
+			_audio.call("set_boost", false)
+	_ers_was_active = is_active
+	if not driving:
+		_touch_ers_on = false
+	_sync_touch_ers()
 
 
 func _update_vehicle_safety(delta: float) -> void:
@@ -802,6 +1252,12 @@ func _respawn(reason: String) -> void:
 	_track_index = idx
 	var n := _track.centerline.size()
 	_left_start_area = idx > 20 and idx < n - 20
+	if game_mode == "time_attack" and _ta_timing_started and is_instance_valid(time_attack):
+		var s1 := int(n / 3)
+		var s2 := int((n * 2) / 3)
+		_ta_sector_mark = 2 if idx >= s2 else (1 if idx >= s1 else 0)
+		time_attack.mark_lap_invalid()
+		lap_invalid = true
 	wrong_way = false
 	_wrong_way_time = 0.0
 	_flip_time = 0.0
@@ -824,14 +1280,16 @@ func _flash_message(text: String, duration: float) -> void:
 # ---------------------------------------------------------------------------
 func _load_records() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(RECORDS_PATH) == OK:
+	if cfg.load(records_path) == OK:
 		best_lap_time = float(cfg.get_value("records", "best_lap", -1.0))
 
 
 func _save_records() -> void:
 	var cfg := ConfigFile.new()
+	cfg.load(records_path)
 	cfg.set_value("records", "best_lap", best_lap_time)
-	cfg.save(RECORDS_PATH)
+	cfg.set_value("records", "car_id", get_current_car_id())
+	cfg.save(records_path)
 
 
 # ---------------------------------------------------------------------------
@@ -932,7 +1390,7 @@ func _wheel_load_text() -> String:
 
 
 func _release_all_actions() -> void:
-	for action in ["throttle", "brake", "steer_left", "steer_right", "handbrake"]:
+	for action in ["throttle", "brake", "steer_left", "steer_right", "handbrake", "ers_boost"]:
 		Input.action_release(action)
 
 
