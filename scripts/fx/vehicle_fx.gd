@@ -26,10 +26,10 @@ var _head_glows: Array[MeshInstance3D] = []
 var _tail_glows: Array[MeshInstance3D] = []
 var _head_spots: Array[SpotLight3D] = []
 
-var _smoke_amt: Array[int] = [18, 34, 46]
-var _dust_amt: Array[int] = [12, 22, 30]
+var _smoke_amt: Array[int] = [20, 38, 52]
+var _dust_amt: Array[int] = [16, 28, 38]
 var _spray_amt: Array[int] = [12, 26, 42]
-var _flame_amt: Array[int] = [10, 16, 24]
+var _flame_amt: Array[int] = [8, 12, 18]
 var _streak_amt: Array[int] = [0, 16, 30]
 
 var _tod := "day"
@@ -160,10 +160,10 @@ func _make_particles(node_name: String, amount: int, lifetime: float, tex_name: 
 
 func _build_smoke() -> void:
 	var ramp_o := [0.0, 0.25, 0.65, 1.0]
-	var ramp_c := [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.38), Color(1, 1, 1, 0.0)]
+	var ramp_c := [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.74), Color(1, 1, 1, 0.46), Color(1, 1, 1, 0.0)]
 	for i in 4:
-		var p := _make_particles("TyreSmoke%d" % i, _smoke_amt[1], 1.15, "fx_smoke", 1.55, false,
-			Color(0.80, 0.82, 0.86, 1.0), [ramp_o, ramp_c])
+		var p := _make_particles("TyreSmoke%d" % i, _smoke_amt[1], 1.45, "fx_smoke", 1.95, false,
+			Color(0.86, 0.87, 0.90, 1.0), [ramp_o, ramp_c])
 		p.emission_sphere_radius = 0.22
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.spread = 42.0
@@ -179,14 +179,14 @@ func _build_smoke() -> void:
 
 func _build_dust() -> void:
 	var ramp_o := [0.0, 0.15, 0.6, 1.0]
-	var ramp_c := [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.60), Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.0)]
+	var ramp_c := [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.74), Color(1, 1, 1, 0.44), Color(1, 1, 1, 0.0)]
 	for i in 2:
-		var p := _make_particles("OffTrackDust%d" % i, _dust_amt[1], 1.05, "fx_smoke", 1.25, false,
-			Color(0.66, 0.58, 0.43, 1.0), [ramp_o, ramp_c])
+		var p := _make_particles("OffTrackDust%d" % i, _dust_amt[1], 1.35, "fx_smoke", 1.8, false,
+			Color(0.72, 0.62, 0.46, 1.0), [ramp_o, ramp_c])
 		p.emission_sphere_radius = 0.24
 		p.spread = 48.0
-		p.initial_velocity_min = 1.6
-		p.initial_velocity_max = 4.0
+		p.initial_velocity_min = 2.0
+		p.initial_velocity_max = 4.8
 		p.gravity = Vector3(0, -0.35, 0)
 		p.scale_amount_min = 0.7
 		p.scale_amount_max = 1.4
@@ -214,8 +214,8 @@ func _build_flames() -> void:
 	var ramp_o := [0.0, 0.25, 0.6, 1.0]
 	var ramp_c := [Color(1.0, 0.95, 0.72, 1.0), Color(1.0, 0.62, 0.20, 0.95), Color(1.0, 0.28, 0.05, 0.6), Color(0.5, 0.06, 0.0, 0.0)]
 	for i in 2:
-		var p := _make_particles("ExhaustFlame%d" % i, _flame_amt[1], 0.22, "fx_glow", 0.85, true,
-			Color(1.0, 0.82, 0.52, 1.0), [ramp_o, ramp_c])
+		var p := _make_particles("ExhaustFlame%d" % i, _flame_amt[1], 0.20, "fx_glow", 0.62, true,
+			Color(1.0, 0.70, 0.40, 0.90), [ramp_o, ramp_c])
 		p.one_shot = true
 		p.explosiveness = 0.92
 		p.randomness = 0.35
@@ -287,7 +287,7 @@ func _make_glow(parent: Node3D, node_name: String, size: float, mat: StandardMat
 func _build_brake_discs() -> void:
 	var mat := _glow_material(Color(1.0, 0.38, 0.07, 1.0), "fx_glow")
 	for i in 4:
-		var d := _make_glow(self, "BrakeDiscGlow%d" % i, 0.95, mat, Vector3.ZERO)
+		var d := _make_glow(self, "BrakeDiscGlow%d" % i, 0.52, mat, Vector3.ZERO)
 		d.visible = false
 		d.transparency = 0.0
 		_discs.append(d)
@@ -307,9 +307,9 @@ func _build_lights() -> void:
 	_head_glows.append(_make_glow(car, "HeadlightGlowL", 1.0, head_mat, Vector3(-lx, lamp_y, front_z + 0.04)))
 	_head_glows.append(_make_glow(car, "HeadlightGlowR", 1.0, head_mat, Vector3(lx, lamp_y, front_z + 0.04)))
 
-	var tail_mat := _glow_material(Color(1.0, 0.06, 0.03, 0.95), "fx_glow")
-	_tail_glows.append(_make_glow(car, "TailLightGlowL", 0.55, tail_mat, Vector3(-half_w * 0.58, tail_y, rear_z - 0.02)))
-	_tail_glows.append(_make_glow(car, "TailLightGlowR", 0.55, tail_mat, Vector3(half_w * 0.58, tail_y, rear_z - 0.02)))
+	var tail_mat := _glow_material(Color(1.0, 0.07, 0.035, 0.70), "fx_glow")
+	_tail_glows.append(_make_glow(car, "TailLightGlowL", 0.42, tail_mat, Vector3(-half_w * 0.58, tail_y, rear_z - 0.02)))
+	_tail_glows.append(_make_glow(car, "TailLightGlowR", 0.42, tail_mat, Vector3(half_w * 0.58, tail_y, rear_z - 0.02)))
 
 	# Headlight beams: 2 spots on high, 1 on medium, glow sprites only on low.
 	var spot_xs := [-half_w * 0.55, half_w * 0.55]
@@ -353,7 +353,9 @@ func _read_settings() -> void:
 		_quality = clampi(int(s.get("quality")), 0, 2)
 	_night = _tod == "night"
 	_rain = _weather == "rain"
-	_lit = _night or _rain or _tod == "sunset"
+	# Lamps switch on at night or in rain; a bright dry sunset keeps them off
+	# (the warm horizon already carries the mood).
+	_lit = _night or _rain
 
 
 func _on_settings_changed() -> void:
@@ -368,11 +370,10 @@ func _apply_lighting() -> void:
 	var beams := _head_spots.size()
 	for i in beams:
 		var sp := _head_spots[i]
-		if _quality == 1 and beams >= 2 and i == 1:
-			sp.visible = false
-			continue
 		sp.visible = beams_on
-		sp.light_energy = 6.0 if _night else 3.8
+		# Both headlights always work; medium quality trims their energy/range.
+		sp.light_energy = (7.5 if _night else 4.6) * (0.82 if _quality == 1 else 1.0)
+		sp.spot_range = (90.0 if _night else 64.0) * (0.85 if _quality == 1 else 1.0)
 	for g in _head_glows:
 		g.visible = _lit
 		var gp := g.mesh as PrimitiveMesh
@@ -485,9 +486,9 @@ func _process(delta: float) -> void:
 			_dust_emit[i] = want_dust
 			var dp := _dust[i]
 			dp.emitting = want_dust and _dust_amt[_quality] > 0
-			dp.global_position = w.contact_point + w.contact_normal * 0.12 - fwd * 0.25
+			dp.global_position = w.contact_point + w.contact_normal * 0.24 - fwd * 0.42
 			dp.direction = (-car_vel * 0.22 + Vector3.UP * 1.3 - fwd * 0.2).normalized()
-			dp.color = Color(0.66, 0.58, 0.43, 1.0) if surface == "gravel" else Color(0.50, 0.42, 0.28, 1.0)
+			dp.color = Color(0.80, 0.70, 0.52, 1.0) if surface == "gravel" else Color(0.68, 0.57, 0.38, 1.0)
 
 	# --- high-speed air streaks ahead of the car ----------------------------
 	if _streaks:
@@ -521,26 +522,29 @@ func _process(delta: float) -> void:
 		disc.visible = hot
 		if hot:
 			var w = wheels[i]
-			var out_x := xform.basis.x * (-1.02 if i % 2 == 0 else 1.02)
-			var base_pos: Vector3 = w.contact_point + w.contact_normal * 0.20 + out_x
+			# contact_point is already the world-space wheel contact patch, so
+			# only a small outward offset is needed to sit on the brake disc.
+			var out_x := xform.basis.x * (-0.12 if i % 2 == 0 else 0.12)
+			var base_pos: Vector3 = w.contact_point + w.contact_normal * 0.24 + out_x
 			disc.global_position = base_pos
 			var pulse := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.02 + i)
 			var sz := 0.55 + _brake_heat * 0.55
 			disc.scale = Vector3.ONE * sz * pulse
-			disc.transparency = clampf(1.0 - _brake_heat * 1.15 - (0.25 if braking else 0.0), 0.0, 0.92)
+			# Additive glow stays translucent so brake heat reads as a hot rim
+			# inside the wheel rather than a solid orange sprite.
+			disc.transparency = clampf(1.0 - _brake_heat * 0.78 - (0.10 if braking else 0.0), 0.24, 0.92)
 			var dp := disc.mesh as PrimitiveMesh
 			if dp and dp.material is StandardMaterial3D:
 				var dm := dp.material as StandardMaterial3D
-				dm.albedo_color = Color(1.0, 0.24 + _brake_heat * 0.30, 0.04 + _brake_heat * 0.12, 1.0)
+				dm.albedo_color = Color(1.0, 0.24 + _brake_heat * 0.20, 0.04 + _brake_heat * 0.06, 1.0)
 
 	# --- tail lights: brightness follows brake pressure ---------------------
-	var tail_boost := 1.0 + brake * 1.25
 	for g in _tail_glows:
 		g.visible = (_lit or brake > 0.08) and _quality > 0 or (_lit and _quality == 0)
-		var sz := 0.42 + brake * 0.42
-		if _lit:
-			sz += 0.12
-		g.scale = Vector3.ONE * sz * tail_boost * 0.8
+		# Brake pressure grows the halo moderately; additive sprites are sized
+		# so post bloom stays a soft halo instead of flooding the frame.
+		var sz := 0.62 + brake * 0.34 + (0.10 if _lit else 0.0)
+		g.scale = Vector3.ONE * sz
 
 
 func get_fx_state() -> Dictionary:

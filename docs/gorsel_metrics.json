@@ -1,0 +1,624 @@
+{
+  "adapter": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "bench": {},
+  "engine": "4.7.2-stable (official)",
+  "env": {},
+  "finished": "2026-12-18T06:28:01",
+  "fps_default": 32.0,
+  "presets": {},
+  "renderer": "gl_compatibility",
+  "shots": [
+    {
+      "err": 0,
+      "file": "gorsel_fx_speed.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_smoke.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_dust.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_rain_spray.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_rain_nopost.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_rain_nofx.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_rain_norain.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_rain_nospray.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_rain_nohead.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_night_headlights.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_night_brake.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_night_nopost.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_night_noflames.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_night_nodiscs.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "_dbg_vfx_night_nolights.png",
+      "h": 900,
+      "w": 1600
+    },
+    {
+      "err": 0,
+      "file": "gorsel_fx_exhaust_night.png",
+      "h": 900,
+      "w": 1600
+    }
+  ],
+  "started": "2026-12-18T06:27:28",
+  "vfx": {
+    "dust": {
+      "fx": {
+        "brake_heat": 0.0825256044716163,
+        "dust_emitting": [
+          true,
+          true
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": false,
+        "night": false,
+        "quality": 1,
+        "rain": false,
+        "smoke_emitting": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "spray_emitting": false,
+        "streaks_emitting": false
+      },
+      "telemetry": {
+        "brake": 0.0,
+        "gear": 1,
+        "lat_accel": -0.02,
+        "rpm": 2749.0,
+        "speed_kmh": 18.3,
+        "throttle": 1.0,
+        "wheels": [
+          {
+            "contact": true,
+            "load": 2044.0,
+            "skid": 0.0,
+            "slip_ratio": -0.001,
+            "surface": "grass"
+          },
+          {
+            "contact": true,
+            "load": 2078.0,
+            "skid": 0.0,
+            "slip_ratio": -0.001,
+            "surface": "grass"
+          },
+          {
+            "contact": true,
+            "load": 2860.0,
+            "skid": 1.0,
+            "slip_ratio": 0.307,
+            "surface": "grass"
+          },
+          {
+            "contact": true,
+            "load": 2891.0,
+            "skid": 1.0,
+            "slip_ratio": 0.294,
+            "surface": "grass"
+          }
+        ]
+      }
+    },
+    "exhaust": {
+      "fx": {
+        "brake_heat": 0.703655634293408,
+        "dust_emitting": [
+          false,
+          false
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": true,
+        "night": true,
+        "quality": 1,
+        "rain": false,
+        "smoke_emitting": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "spray_emitting": false,
+        "streaks_emitting": false
+      }
+    },
+    "night_brake": {
+      "fx": {
+        "brake_heat": 0.858901034293408,
+        "dust_emitting": [
+          false,
+          false
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": true,
+        "night": true,
+        "quality": 1,
+        "rain": false,
+        "smoke_emitting": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "spray_emitting": false,
+        "streaks_emitting": false
+      },
+      "rd": {
+        "ambient_energy": 0.860000014305115,
+        "applied_frame": 905,
+        "apply_count": 6,
+        "fog_density": 0.00130000000353903,
+        "glow_enabled": false,
+        "quality": 1,
+        "rain_amount": 760,
+        "rain_visible": false,
+        "sun_energy": 0.949999988079071,
+        "sun_shadow": true,
+        "time_of_day": "night",
+        "tonemap": 3,
+        "weather": "dry"
+      },
+      "telemetry": {
+        "brake": 1.0,
+        "gear": 3,
+        "lat_accel": 0.0,
+        "rpm": 3916.0,
+        "speed_kmh": 75.9,
+        "throttle": 0.0,
+        "wheels": [
+          {
+            "contact": true,
+            "load": 3250.0,
+            "skid": 0.0,
+            "slip_ratio": -0.048,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 3250.0,
+            "skid": 0.0,
+            "slip_ratio": -0.048,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 2211.0,
+            "skid": 0.0,
+            "slip_ratio": -0.027,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 2211.0,
+            "skid": 0.0,
+            "slip_ratio": -0.027,
+            "surface": "asphalt"
+          }
+        ]
+      }
+    },
+    "rain_debug_fx_children": [
+      {
+        "amount": 52,
+        "emitting": false,
+        "life": 1.45,
+        "name": "TyreSmoke0",
+        "one_shot": false,
+        "pos": [
+          -0.9,
+          0.1,
+          -28.4
+        ],
+        "visible": true
+      },
+      {
+        "amount": 52,
+        "emitting": false,
+        "life": 1.45,
+        "name": "TyreSmoke1",
+        "one_shot": false,
+        "pos": [
+          0.9,
+          0.1,
+          -28.4
+        ],
+        "visible": true
+      },
+      {
+        "amount": 52,
+        "emitting": false,
+        "life": 1.45,
+        "name": "TyreSmoke2",
+        "one_shot": false,
+        "pos": [
+          -0.9,
+          0.1,
+          -25.6
+        ],
+        "visible": true
+      },
+      {
+        "amount": 52,
+        "emitting": false,
+        "life": 1.45,
+        "name": "TyreSmoke3",
+        "one_shot": false,
+        "pos": [
+          0.9,
+          0.1,
+          -25.6
+        ],
+        "visible": true
+      },
+      {
+        "amount": 38,
+        "emitting": false,
+        "life": 1.35,
+        "name": "OffTrackDust0",
+        "one_shot": false,
+        "pos": [
+          -0.9,
+          0.2,
+          -28.2
+        ],
+        "visible": true
+      },
+      {
+        "amount": 38,
+        "emitting": false,
+        "life": 1.35,
+        "name": "OffTrackDust1",
+        "one_shot": false,
+        "pos": [
+          0.9,
+          0.2,
+          -28.2
+        ],
+        "visible": true
+      },
+      {
+        "amount": 42,
+        "emitting": true,
+        "life": 0.6,
+        "name": "RainSpray",
+        "one_shot": false,
+        "pos": [
+          0.0,
+          0.7,
+          -25.5
+        ],
+        "visible": true
+      },
+      {
+        "amount": 18,
+        "emitting": false,
+        "life": 0.2,
+        "name": "ExhaustFlame0",
+        "one_shot": true,
+        "pos": [
+          -0.3,
+          0.2,
+          18.3
+        ],
+        "visible": true
+      },
+      {
+        "amount": 18,
+        "emitting": false,
+        "life": 0.2,
+        "name": "ExhaustFlame1",
+        "one_shot": true,
+        "pos": [
+          0.3,
+          0.2,
+          18.3
+        ],
+        "visible": true
+      },
+      {
+        "amount": 30,
+        "emitting": false,
+        "life": 0.34,
+        "name": "SpeedStreaks",
+        "one_shot": false,
+        "pos": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "visible": true
+      }
+    ],
+    "rain_spray": {
+      "fx": {
+        "brake_heat": 0.0,
+        "dust_emitting": [
+          false,
+          false
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": true,
+        "night": false,
+        "quality": 2,
+        "rain": true,
+        "smoke_emitting": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "spray_emitting": true,
+        "streaks_emitting": false
+      },
+      "rd": {
+        "ambient_energy": 0.593999981880188,
+        "applied_frame": 690,
+        "apply_count": 3,
+        "fog_density": 0.00279999990016222,
+        "glow_enabled": false,
+        "quality": 2,
+        "rain_amount": 760,
+        "rain_visible": true,
+        "sun_energy": 0.539600014686584,
+        "sun_shadow": true,
+        "time_of_day": "day",
+        "tonemap": 3,
+        "weather": "rain"
+      },
+      "telemetry": {
+        "brake": 0.0,
+        "gear": 2,
+        "lat_accel": 0.0,
+        "rpm": 6887.0,
+        "speed_kmh": 104.5,
+        "throttle": 1.0,
+        "wheels": [
+          {
+            "contact": true,
+            "load": 1994.0,
+            "skid": 0.0,
+            "slip_ratio": -0.002,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 1994.0,
+            "skid": 0.0,
+            "slip_ratio": -0.002,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 3969.0,
+            "skid": 0.0,
+            "slip_ratio": 0.08,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 3969.0,
+            "skid": 0.0,
+            "slip_ratio": 0.08,
+            "surface": "asphalt"
+          }
+        ]
+      },
+      "track": {
+        "apply_count": 3,
+        "floodlights_lit": 0,
+        "lamp_emission": 0.600000023841858,
+        "pbr_asphalt": true,
+        "pbr_grass": true,
+        "quality": 2,
+        "road_metallic": 0.119999997317791,
+        "road_normal_scale": 0.280000001192093,
+        "road_roughness": 1.0,
+        "road_specular": 0.949999988079071,
+        "time_of_day": "day",
+        "weather": "rain",
+        "wet_orm_active": true
+      }
+    },
+    "smoke": {
+      "fx": {
+        "brake_heat": 0.574636871138283,
+        "dust_emitting": [
+          false,
+          false
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": false,
+        "night": false,
+        "quality": 1,
+        "rain": false,
+        "smoke_emitting": [
+          true,
+          true,
+          false,
+          false
+        ],
+        "spray_emitting": false,
+        "streaks_emitting": false
+      },
+      "smoke_seen": true,
+      "telemetry": {
+        "brake": 1.0,
+        "gear": 3,
+        "lat_accel": -14.65,
+        "rpm": 5182.0,
+        "speed_kmh": 104.3,
+        "throttle": 0.0,
+        "wheels": [
+          {
+            "contact": true,
+            "load": 1832.0,
+            "skid": 1.0,
+            "slip_ratio": -0.133,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 5103.0,
+            "skid": 1.0,
+            "slip_ratio": -0.128,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 1038.0,
+            "skid": 0.0,
+            "slip_ratio": -0.071,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 3937.0,
+            "skid": 0.0,
+            "slip_ratio": -0.027,
+            "surface": "asphalt"
+          }
+        ]
+      }
+    },
+    "speed": {
+      "fx": {
+        "brake_heat": 0.0,
+        "dust_emitting": [
+          false,
+          false
+        ],
+        "flames": 2,
+        "head_spots_visible": 0,
+        "lit": false,
+        "night": false,
+        "quality": 1,
+        "rain": false,
+        "smoke_emitting": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "spray_emitting": false,
+        "streaks_emitting": false
+      },
+      "post": {
+        "bloom": 0.048,
+        "layer": 5,
+        "rain_drops": 0.0,
+        "speed_blur": 0.263902299733167,
+        "visible": true
+      },
+      "telemetry": {
+        "brake": 0.0,
+        "gear": 3,
+        "lat_accel": 0.0,
+        "rpm": 7241.0,
+        "speed_kmh": 141.6,
+        "throttle": 1.0,
+        "wheels": [
+          {
+            "contact": true,
+            "load": 2571.0,
+            "skid": 0.0,
+            "slip_ratio": -0.002,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 2571.0,
+            "skid": 0.0,
+            "slip_ratio": -0.002,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 4277.0,
+            "skid": 0.0,
+            "slip_ratio": 0.047,
+            "surface": "asphalt"
+          },
+          {
+            "contact": true,
+            "load": 4277.0,
+            "skid": 0.0,
+            "slip_ratio": 0.047,
+            "surface": "asphalt"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -110,9 +110,9 @@ void sky() {
 		float mdisc = smoothstep(1.0 - moon_size, 1.0 - moon_size * 0.72, md);
 		// subtle maria/crater mottling in the disc
 		float mott = 0.74 + 0.26 * vnoise(dir.xy * 190.0 + dir.z * 40.0);
-		float halo = pow(max(md, 0.0), 42.0) * 0.45 + pow(max(md, 0.0), 8.0) * 0.10;
-		col += vec3(0.82, 0.89, 1.0) * mdisc * mott * 1.55 * moon_amount;
-		col += vec3(0.28, 0.42, 0.78) * halo * moon_amount;
+		float halo = pow(max(md, 0.0), 64.0) * 0.30 + pow(max(md, 0.0), 8.0) * 0.08;
+		col += vec3(0.82, 0.89, 1.0) * mdisc * mott * 1.02 * moon_amount;
+		col += vec3(0.22, 0.34, 0.68) * halo * moon_amount;
 	}
 
 	// --- sun disc + halo -----------------------------------------------------

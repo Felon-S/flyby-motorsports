@@ -109,13 +109,13 @@ def panel_monza():
         d.polygon([(x0 + 80, 0), (x0 + 142, 0), (x0 + 62, H), (x0, H)], fill=c)
     img = gloss(img, alpha=16)
     d = ImageDraw.Draw(img)
-    f1 = font("Rajdhani-Bold.ttf", 168)
-    tracked_text(d, (300, 100), "MONZA", f1, (250, 248, 240, 255), tracking=10)
-    f2 = font("TitilliumWeb-SemiBold.ttf", 30)
-    tracked_text(d, (862, 38), "TEMPIO DELLA VELOCITÀ", f2, (240, 205, 120, 255), tracking=5, anchor="rm")
-    checker(d, 890, 16, 2, 2, 18, (250, 250, 250, 255), (15, 15, 15, 255))
-    d.rectangle([300, 178, 950, 181], fill=(240, 205, 120, 255))
-    tracked_text(d, (950, 210), "AUTODROMO NAZIONALE", f2, (228, 236, 228, 255), tracking=8, anchor="rm")
+    f1 = font("Rajdhani-Bold.ttf", 146)
+    tracked_text(d, (300, 124), "MONZA", f1, (250, 248, 240, 255), tracking=10)
+    f2 = font("TitilliumWeb-SemiBold.ttf", 27)
+    tracked_text(d, (862, 36), "TEMPIO DELLA VELOCITÀ", f2, (240, 205, 120, 255), tracking=5, anchor="rm")
+    checker(d, 890, 14, 2, 2, 17, (250, 250, 250, 255), (15, 15, 15, 255))
+    d.rectangle([300, 190, 950, 193], fill=(240, 205, 120, 255))
+    tracked_text(d, (950, 222), "AUTODROMO NAZIONALE", f2, (228, 236, 228, 255), tracking=8, anchor="rm")
     return img
 
 
@@ -228,14 +228,14 @@ def panel_live():
     d.ellipse([82, 84, 166, 168], fill=(240, 24, 30, 255))
     f1 = font("Rajdhani-Bold.ttf", 144)
     tracked_text(d, (210, 112), "LIVE", f1, (250, 250, 252, 255), tracking=14)
-    f2 = font("TitilliumWeb-Bold.ttf", 36)
-    tracked_text(d, (650, 80), "FLYBY TV", f2, (255, 132, 44, 255), tracking=10)
-    tracked_text(d, (650, 130), "WORLD FEED", f2, (230, 234, 240, 255), tracking=10)
+    f2 = font("TitilliumWeb-Bold.ttf", 32)
+    tracked_text(d, (650, 78), "FLYBY TV", f2, (255, 132, 44, 255), tracking=8)
+    tracked_text(d, (650, 130), "WORLD FEED", f2, (230, 234, 240, 255), tracking=6)
     f3 = font("TitilliumWeb-Bold.ttf", 34)
     tracked_text(d, (50, 226), "MONZA  ·  ROUND 23  ·  GT PROTOTYPE", f3, (255, 255, 255, 255), tracking=8)
     # signal bars
     for i in range(5):
-        d.rectangle([920 + i * 14, 160 - (14 + i * 11), 929 + i * 14, 160], fill=(255, 255, 255, 230))
+        d.rectangle([938 + i * 11, 158 - (12 + i * 9), 946 + i * 11, 158], fill=(255, 255, 255, 230))
     return img
 
 

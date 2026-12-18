@@ -717,7 +717,7 @@ func _apply_preset() -> void:
 	var sunset := _tod == "sunset"
 	if _bill_mat:
 		if night:
-			_bill_mat.albedo_color = Color(0.90, 0.94, 1.0, 1.0)
+			_bill_mat.albedo_color = Color(0.96, 0.97, 1.0, 1.0)
 		elif rain:
 			_bill_mat.albedo_color = Color(0.80, 0.85, 0.92, 1.0)
 		elif sunset:
@@ -728,10 +728,10 @@ func _apply_preset() -> void:
 		_led_mat.set_shader_parameter("night_boost", 1.0 if night else (0.35 if sunset else 0.0))
 		_led_mat.set_shader_parameter("brightness", [0.90, 1.12, 1.28][_quality] * (1.12 if night else 1.0))
 	if _flag_mat:
-		_flag_mat.set_shader_parameter("light_level", 0.60 if night else (0.78 if rain else (0.94 if sunset else 1.0)))
+		_flag_mat.set_shader_parameter("light_level", 0.72 if night else (0.78 if rain else (0.94 if sunset else 1.0)))
 	if _crowd_mat:
 		if night:
-			_crowd_mat.albedo_color = Color(0.40, 0.46, 0.66, 1.0)
+			_crowd_mat.albedo_color = Color(0.52, 0.58, 0.80, 1.0)
 		elif rain:
 			_crowd_mat.albedo_color = Color(0.70, 0.74, 0.82, 1.0)
 		elif sunset:
@@ -740,7 +740,7 @@ func _apply_preset() -> void:
 			_crowd_mat.albedo_color = Color(0.86, 0.86, 0.88, 1.0)
 	if _mountain_mat:
 		if night:
-			_mountain_mat.albedo_color = Color(0.34, 0.44, 0.72, 1.0)
+			_mountain_mat.albedo_color = Color(0.44, 0.55, 0.85, 1.0)
 		elif rain:
 			_mountain_mat.albedo_color = Color(0.66, 0.72, 0.80, 1.0)
 		elif sunset:

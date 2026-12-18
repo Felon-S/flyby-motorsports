@@ -499,7 +499,9 @@ func apply_visual_preset(tod: String, weather: String, quality: int = 1) -> void
 			if _asphalt_wet_orm != null:
 				m.roughness_texture = _asphalt_wet_orm
 			if _asphalt_normal != null:
-				m.normal_scale = 0.55
+				# Smooth the micro-normal in the wet so puddles read as mirror
+				# sheen instead of sparkle noise.
+				m.normal_scale = 0.28
 		else:
 			m.roughness = base_rough
 			m.metallic = 0.0
@@ -559,8 +561,8 @@ func apply_visual_preset(tod: String, weather: String, quality: int = 1) -> void
 			continue
 		light.visible = lit
 		light.light_color = Color(1.0, 0.87, 0.68) if night else Color(1.0, 0.80, 0.58)
-		light.light_energy = (7.0 if night else 3.6) if quality >= 1 else (4.2 if night else 2.2)
-		light.omni_range = 104.0 if night else 78.0
+		light.light_energy = (8.5 if night else 3.6) if quality >= 1 else (5.0 if night else 2.2)
+		light.omni_range = 112.0 if night else 78.0
 		light.omni_attenuation = 1.05
 
 
@@ -575,6 +577,9 @@ func get_visual_state() -> Dictionary:
 		"road_roughness": _road_material.roughness,
 		"road_albedo": _road_material.albedo_color,
 		"road_normal_scale": _road_material.normal_scale,
+		"wet_orm_active": _asphalt_wet_orm != null and _road_material.roughness_texture == _asphalt_wet_orm,
+		"road_metallic": _road_material.metallic,
+		"road_specular": _road_material.metallic_specular,
 		"floodlights_lit": _floodlights.filter(func(l): return is_instance_valid(l) and l.visible).size(),
 		"lamp_emission": _lamp_mat.emission_energy_multiplier if _lamp_mat else 0.0,
 	}
@@ -2245,13 +2250,20 @@ func _build_lighting() -> void:
 				continue
 			var tx := 21.0 if side > 0.0 else -34.5
 			var p := Vector3(tx, _straight_y_at(z), z)
-			_add_light_tower(p, pole_mat, lamp_mat, side < 0.0 and z > -700.0)
+			var lit := (side < 0.0 and z > -700.0) or (side > 0.0 and z <= -380.0)
+			_add_light_tower(p, pole_mat, lamp_mat, lit)
 	# Two corner floodlights (Curva Grande & Parabolica infield).
 	for pos in [Vector3(156.0, 0.0, -1245.0), Vector3(146.0, 0.0, 852.0)]:
 		var idx := _index_near(pos * LAYOUT_SCALE)
 		var p := centerline[idx] - right_vectors[idx] * 24.0
 		if not _is_excluded_prop_pos(p, 18.0):
-			_add_light_tower(p, pole_mat, lamp_mat, false)
+			_add_light_tower(p, pole_mat, lamp_mat, true)
+	# T1 braking zone / chicane: twin infield floodlights so the first corner
+	# stays drivable at night beyond the main-straight tower pools.
+	var t1_idx := _index_near(Vector3(12.0, 0.0, -770.0))
+	var t1_c := centerline[t1_idx]
+	_add_light_tower(t1_c + right_vectors[t1_idx] * 25.0 + UP * 0.2, pole_mat, lamp_mat, true)
+	_add_light_tower(t1_c - right_vectors[t1_idx] * 25.0 + UP * 0.2, pole_mat, lamp_mat, true)
 
 
 func _add_light_tower(p: Vector3, pole_mat: Material, lamp_mat: Material, with_light: bool) -> void:
