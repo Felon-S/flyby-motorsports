@@ -1,0 +1,274 @@
+
+== HAZIRLIK ==
+
+== 1. BASLANGIC / MENU ==
+  PASS  menu baslangic modu practice
+  PASS  menu Phase.MENU
+  PASS  menu race_active=false
+  PASS  menu ERS enerji = 0
+  PASS  menu ERS aktif degil, boost 1.0
+  PASS  menu ERS ready=false
+  PASS  menu HUD gizli
+  PASS  menu hayalet gizli ve bos
+  PASS  menu sonuc katmani kapali
+  PASS  menu AI/TA oturumu yok
+  PASS  InputMap ers_boost aksiyonu var
+  PASS  ers_boost fiziksel tusu SHIFT
+  PASS  dokunmatik ust cubukta ERS butonu var
+  PASS  ust cubuk butonlari cakismiyor ve 1600 px icinde (624 px)
+  PASS  ust cubuk sol lap paneli ve sag minimap ile cakismiyor (x 487..1113)
+
+== 2. PRATIK AKISI + ERS ENTEGRASYONU ==
+  PASS  pratik: CAR_SELECT modu practice
+  PASS  pratik: onay -> COUNTDOWN practice
+  PASS  pratik: AI/TA yok
+  PASS  oturum basi ERS %60
+  PASS  countdown sirasinda touch ERS hazir degil
+  PASS  countdown ilerliyor
+  PASS  countdown sonu -> RACE (practice)
+  PASS  pratik modda AI araci yok
+  PASS  RACE sirasinda touch ERS hazir
+  PASS  Shift+gaz ile ERS aktif oldu (gercek InputMap aksiyonu)
+  PASS  ERS enerjisi azaldi (60.0 -> 55.1)
+  PASS  ERS boost_scale 1.22..1.30 araliginda (1.28)
+  PASS  car.boost_scale her karede ERS moduluyle senkron
+  PASS  car.boost_scale aktif degerini aliyor
+  PASS  Shift birakilinca ERS durdu / boost 1.0
+  PASS  birakinca car.boost_scale 1.0
+  PASS  dokunmatik ERS butonu (ers_requested) toggle acti
+  PASS  dokunmatik toggle + gaz ile ERS aktif
+  PASS  dokunmatik ERS enerji harcadi (55.1 -> 51.8)
+  PASS  dokunmatik ERS ikinci dokunusta kapandi
+  PASS  fren hasadi oncesi arac hizlandi (44.2 km/h)
+  PASS  gercek fren sirasinda ERS sarj oldu (20.0 -> 33.0)
+  PASS  fren sirasinda boost 1.0
+  PASS  menuye donus: ERS sifir, HUD gizli
+
+== 3. ERS BIRIM TESTLERI ==
+  PASS  reset_for_menu: enerji 0, boost 1
+  PASS  reset_for_session: enerji 60, hazir
+  PASS  flyby_gtp max_boost 1.28
+  PASS  driving=false: aktif degil, enerji degismez
+  PASS  tam gaz + hold: aktif, boost 1.28
+  PASS  0.5 sn deploy = -5 enerji (55.00)
+  PASS  1 sn daha deploy = 45 enerji (45.00)
+  PASS  hold birakildi: aktif degil, boost 1.0
+  PASS  tam gazda sarj YOK (45.00)
+  PASS  kismi gazda yavas sarj (+2.15/sn)
+  PASS  tam gaza yakin gazda (0.95) sarj yok
+  PASS  tam frende 24%/sn sarj (+24.00)
+  PASS  dusuk hizda (<30 km/h) fren sarj etmez
+  PASS  enerji 100'de sinirlanir
+  PASS  10 sn deploy: enerji 0, aktif kapandi, depleted
+  PASS  bosalmisken boost 1.0
+  PASS  hold basili kaldikca bosalmis ERS sarj olmaz (latch)
+  PASS  hold birakilinca latch temizlenir
+  PASS  tekrar fren ile sarj mumkun (24.0)
+  PASS  gaz <%10 iken deploy yok
+  PASS  arac boost degeri 1.22..1.30: flyby_gtp -> 1.28
+  PASS  arac boost degeri 1.22..1.30: apex_v10 -> 1.24
+  PASS  arac boost degeri 1.22..1.30: monza_lmh -> 1.30
+  PASS  arac boost degeri 1.22..1.30: bilinmeyen_arac -> 1.28
+  PASS  araca gore boost farki (gtp 1.28, apex 1.24, lmh 1.30)
+  PASS  bilinmeyen arac guvenli varsayilan 1.28
+  PASS  stop_deploy boost'u 1.0'a dondurur
+
+== 4. YARIS MODU ==
+  PASS  game_mode = race
+  PASS  grid -> COUNTDOWN
+  PASS  RaceSession olustu
+  PASS  4 AI rakip
+  PASS  AI gövde materyalleri: dokulu livery korunur, albedo <= 1.0, emission kapalı
+  PASS  4 AI aracının gövde tonu birbirinden farklı (4 ton)
+  PASS  yarista ERS %60 baslar
+  PASS  oyuncu grid slotunda (indeks 2861)
+  PASS  oyuncu araci grid transformunda
+  PASS  oyuncu P5: 4 AI gridde onde
+  PASS  ilk pozisyon P5
+  PASS  referans tur tahmini makul (95.93 sn)
+  PASS  hiz profili gecerli (vmin 15.0, vmax 79.2 m/s)
+  PASS  begin() oncesi tick ilerlemez
+  PASS  yesil isik -> race_active, session basladi
+  PASS  yaris saati isliyor
+  PASS  25 sn sonra 4 AI hizlanip pistte ilerledi
+  PASS  AI konum/hiz degerleri sonlu (NaN yok)
+  PASS  oyuncu yerinde dururken P5 (gap ahead 42.80 sn)
+  PASS  canli siralama 4 AI dondurur
+  PASS  125 sn sonra tum AI en az 1 tur tamamladi
+    AI S. YILMAZ    gridP3  en_iyi_tur=106.817  son_tur=107.550  tur=4  finish=434.183 sn
+    AI D. RICCI     gridP4  en_iyi_tur=109.433  son_tur=109.433  tur=4  finish=444.850 sn
+    AI K. ANDERSEN  gridP2  en_iyi_tur=104.850  son_tur=105.017  tur=4  finish=425.267 sn
+    AI T. OKADA     gridP1  en_iyi_tur=102.067  son_tur=102.300  tur=4  finish=416.267 sn
+  PASS  tum AI 4 turu bitirdi (toplam simulasyon 645.0 sn)
+  PASS  AI en iyi tur sureleri ~1:35-1:55 araliginda (102.07 .. 109.43 sn)
+  PASS  AI yaris bitirme sureleri 4 tur icin tutarli (416.3 .. 444.8 sn)
+  PASS  yaris icinde siralama degisti / arac gecisi oldu (degisim=61)
+  PASS  AI sira dizilisi grid sirasindan farkli: grid=["ai_veloce", "ai_corsa", "ai_nordic", "ai_katana"] -> yaris=["ai_katana", "ai_nordic", "ai_veloce", "ai_corsa"]
+    ilk AI sirasi: ["ai_nordic", "ai_veloce", "ai_corsa", "ai_katana"]  grid: ["ai_veloce", "ai_corsa", "ai_nordic", "ai_katana"]  final: ["ai_katana", "ai_nordic", "ai_veloce", "ai_corsa"]
+  PASS  test oncesi global rekor yok
+  PASS  tur 1 sonrasi yaris suruyor
+  PASS  tur 2 sonrasi yaris suruyor
+  PASS  tur 3 sonrasi yaris suruyor
+  PASS  4. tur sonrasi sonuc ekrani acildi
+  PASS  yaris bitince race_active=false
+  PASS  overlay modu race
+  PASS  oyuncu 4 tur tamamladi (current_lap=5)
+  PASS  oyuncunun en iyi turu global kayda islendi (100.200)
+  PASS  sonuc tablosu 5 arac
+  PASS  sonuclar siraya ve bitis surelerine gore sirali
+  PASS  oyuncu (gec bitirdi) P5
+  PASS  player_finish_position=5
+    SONUC P1 T. OKADA     KATANA GP        toplam=6:56.267 fark=+0.000 en_iyi=1:42.067
+    SONUC P2 K. ANDERSEN  NORDIC MOTOR     toplam=7:05.267 fark=+9.000 en_iyi=1:44.850
+    SONUC P3 S. YILMAZ    VELOCE RACING    toplam=7:14.183 fark=+17.917 en_iyi=1:46.817
+    SONUC P4 D. RICCI     CORSA NERA       toplam=7:24.850 fark=+28.583 en_iyi=1:49.433
+    SONUC P5 SEN          FLYBY MOTORSPORTS toplam=10:45.050 fark=+228.783 en_iyi=1:40.200
+  PASS  oyuncu bitirdiginde AI'larin tamami ya bitmis ya da daha gec tahmini surede
+  PASS  bitis: ERS kapanmis, boost 1.0
+  PASS  bitis: dokunmatik kontroller gizlendi
+  PASS  TEKRAR YARIS: overlay kapandi
+  PASS  TEKRAR YARIS: yeni yaris COUNTDOWN
+  PASS  TEKRAR YARIS: yeni RaceSession
+  PASS  TEKRAR YARIS: 4 AI, tur 1
+  PASS  TEKRAR YARIS: ERS %60 reset
+  PASS  TEKRAR YARIS: oyuncu yine P5 gridde
+  PASS  pause _restart yarista yeni yaris + COUNTDOWN
+  PASS  pause _restart yeni RaceSession + 4 AI
+  PASS  erken bitis: sonuc ekrani acildi
+  PASS  oyuncu AI'lardan once bitirdi -> P1 (370.40 sn)
+  PASS  sonuc tablosunun lideri oyuncu
+  PASS  tahmini AI suresi oyuncudan gec: S. YILMAZ +892.133
+  PASS  tahmini AI suresi oyuncudan gec: D. RICCI +892.594
+  PASS  tahmini AI suresi oyuncudan gec: K. ANDERSEN +893.056
+  PASS  tahmini AI suresi oyuncudan gec: T. OKADA +893.517
+  PASS  oyuncu bitirdiginde 4 AI icin tahmini sure hesaplandi
+    erken bitis: oyuncu=370.400 sn, P1; P2 S. YILMAZ +892.133
+  PASS  ANA MENU: overlay kapali, practice menude
+  PASS  ANA MENU: yaris oturumu ve ERS temizlendi
+
+== 5. HAYALET ARAC BIRIM TESTI ==
+  PASS  ANA MENU: AI dugumleri temizlendi
+  PASS  bos hayalet gorunmez
+  PASS  101 ornek yuklendi
+  PASS  play_from(0) gorunur
+  PASS  t=0 konumu dogru
+  PASS  t=5.05 enterpolasyonu dogru (z=-1010.00)
+  PASS  t=10 son ornek gorunur
+  PASS  tur bittikten sonra hayalet gizlenir
+  PASS  play_from(1.0) geri sarar (yeni tur senkronu)
+  PASS  hayalet modeli yari saydam (5 mesh, gölge yok)
+  PASS  clear_ghost temizler
+
+== 6. ZAMAN SALDIRISI BIRIM TESTLERI ==
+  PASS  ilk seans: PB yok, hayalet yok, delta yok
+  PASS  3 turluk seans hazir
+  PASS  altin esigi (96.0 sn)
+  PASS  gumus esigi (106.0 sn)
+  PASS  bronz esigi (118.0 sn)
+  PASS  bronz uzeri madalya yok
+  PASS  PB yokken delta hesaplanmaz
+  PASS  0.5 sn araliklarla 201 ornek kaydedildi (201)
+  PASS  take_lap_samples kayit tamponunu bosaltir
+  PASS  tur 1 gecerli ve ilk PB
+  PASS  tur 1/3 tamamlandi
+  PASS  sektorler S1=30 S2=35 S3=35
+  PASS  PB=100.0, seans en iyisi=100.0
+  PASS  hayalet kaydi 201 ornekle olustu
+  PASS  hayalet JSON dosyasi yazildi
+  PASS  flyby_records cfg'ye time_attack bolumu yazildi
+  PASS  100.0 sn -> GUMUS madalya
+  PASS  yeni tur otomatik basladi (sektorler sifir)
+  PASS  S1 sinirinda 30.0 sn -> delta 0.000
+  PASS  PB sektor referansi %20'de 18.0 sn
+  PASS  ilerleme %20'de canli delta +8.000 (ref 18.000)
+  PASS  ilerleme %50'de delta negatif (yesil) = -37.500 (ref 47.500)
+  PASS  S1 tamamlanmadan PB sektor 30.0 gosterilir
+  PASS  S1=29.5 tamamlandi ve yeni en iyi sektor
+  PASS  tur 2 gecerli ve yeni PB
+  PASS  delta PB'ye gore -2.500
+  PASS  tur 2 sektorleri 29.5 / 34.0 / 34.0
+  PASS  PB 97.5'e indi
+  PASS  kisisel en iyi sektorler guncellendi
+  PASS  tum sektorler yeni rekor, madalya GUMUS
+  PASS  hayalet yeni PB ile guncellendi (196 ornek)
+  PASS  delta referansi yeni PB sektorlerine gore (S1'de +0.500)
+  PASS  tur 3 gecerli ama PB degil
+  PASS  delta +12.5, BRONZ madalya
+  PASS  PB ve seans en iyisi 97.5 kaldi
+  PASS  yavas tur en iyi sektorleri/hayaleti bozmadi
+  PASS  3 tur bitti -> seans tamam
+  PASS  biten seansta yeni kayit baslamaz
+  PASS  reset_session PB'yi korur, turlari sifirlar
+  PASS  eksik sektor -> gecersiz tur, PB korunur
+  PASS  gecersiz tur seans tur sayacini ilerletir
+  PASS  bayrak gecersiz -> PB yazilmaz
+  PASS  gecersiz turun sektorleri PB sektorlere yazilmaz
+  PASS  gecersiz tur hayaleti degistirmez
+  PASS  yeni oturumda PB diskten yuklendi (97.5)
+  PASS  PB sektor splitleri diskten yuklendi
+  PASS  kisisel en iyi sektorler diskten yuklendi
+  PASS  hayalet diskten yuklendi (196 ornek, 97.5 sn)
+  PASS  yuklenen PB ile canli delta hazir
+  PASS  cfg time_attack bolumu ve arac bazli anahtar mevcut
+
+== 7. ZAMAN SALDIRISI ANA AKIS (main.gd) ==
+  PASS  game_mode=time_attack, COUNTDOWN
+  PASS  temiz test kaydi: hayalet verisi yok
+  PASS  hayalet gizli
+  PASS  zaman saldirisinda AI yok
+  PASS  ERS oturum basi %60
+  PASS  yesil isik: sure saat henuz baslamadi (grid rollout)
+  PASS  rollout sirasinda tur saati 0
+  PASS  start cizgisi oncesi saat baslamadi
+  PASS  cizgi gecildi -> zaman turu basladi (saat 0)
+  PASS  kayit basladi (ilk ornek t=0)
+  PASS  arac start sonrasi indeks 1
+  PASS  S1 gecisi 31.0 sn kaydedildi
+  PASS  S2 gecisi 66.0 sn kaydedildi
+  PASS  tur 1 tamamlandi (101.0 sn)
+  PASS  tur 1 sektorleri 31 / 35 / 35
+  PASS  tur 1 -> hayalet kaydi olustu (201 ornek)
+  PASS  hayalet JSON dosyasi yazildi
+  PASS  tur 2 basladi, sonuc ekrani yok
+  PASS  global en iyi tur da 101.0'a guncellendi (test kaydi)
+  PASS  sektor isaretcisi yeni tur icin sifirlandi
+  PASS  tur 2'de hayalet gorunur
+  PASS  hayalet konumu tur saatine senkron (hata 0.000 m)
+  PASS  ayni saatte tekrar cagirma gorunurlugu korur
+  PASS  canli delta: %20'de 19.0 sn -> ~+0.400 (0.413)
+  PASS  PB'den hizli ilerleme -> negatif delta (yesil) -1.087
+  PASS  fizik dongusu tur sirasinda ornek kaydediyor (0 -> 1)
+  PASS  S1 kutusu: 29.8 sn, yeni en iyi (mor)
+  PASS  tur 2 yeni PB 98.2 sn
+  PASS  tur 2 delta -2.800, yeni PB
+  PASS  tur 2 sektorleri 29.8 / 32.7 / 35.7
+  PASS  hayalet yeni PB suresine (98.2) gecti
+  PASS  tur 3 basladi, matematik sonlu
+  PASS  3 tur bitti (son tur gecersiz)
+  PASS  son tur gecersiz isaretlendi
+  PASS  gecersiz son tur PB/seans en iyisini bozmadi
+  PASS  sonuc/odul ekrani acildi (time_attack)
+  PASS  seans bitince race_active=false
+  PASS  bitiste hayalet gizlendi
+  PASS  overlay en iyi tur = 98.2
+  PASS  overlay madalyasi = GÜMÜŞ
+  PASS  overlay sektorleri seans en iyi turundan
+  PASS  overlay PB ve hayalet bilgisi dogru
+    TA sonuc: en_iyi=98.200 sn, madalya=GÜMÜŞ, sektorler=[29.8, 32.7, 35.7], PB=98.200
+  PASS  TEKRAR DENE: overlay kapandi
+  PASS  TEKRAR DENE: yeni TA seansi COUNTDOWN
+  PASS  TEKRAR DENE: yeni TimeAttack modulu
+  PASS  TEKRAR DENE: PB diskten geri yuklendi (98.2)
+  PASS  TEKRAR DENE: hayalet diskten yuklendi (146 ornek)
+  PASS  TEKRAR DENE: delta sifir
+  PASS  TEKRAR DENE: ERS %60, hayalet gizli
+  PASS  pause _restart TA: yeni zaman saldirisi COUNTDOWN
+  PASS  pause _restart TA: PB 98.2 ve hayalet korunur
+  PASS  pause _restart TA: ERS %60
+  PASS  ANA MENU: overlay kapandi, practice menude
+  PASS  ANA MENU: TA ve hayalet temizlendi
+  PASS  ANA MENU: ERS sifir, HUD gizli
+  PASS  hayalet dosyasi kalici
+
+MODLAR_TEST SUMMARY: passed=243 failed=0
+MODLAR_TEST PASS

@@ -1,0 +1,42 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/test_driver_profile.tscn", timeout_ms=90000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:29
+stderr: yalnız çıkışta 4 ObjectDB / 2 resource uyarısı.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  PASS  DriverProfile autoload mevcut
+  PASS  başlangıçta başarım yok
+  PASS  başlangıç mesafesi 0
+  PASS  start_drive → first_drive
+  PASS  araç sürüş sayısı 1
+  PASS  ilk sürüş açıldı
+  PASS  aynı başarım ikinci kez sinyal üretmez
+  PASS  108 km mesafe birikti (108.00)
+  PASS  600 s sürüş süresi
+  PASS  maks hız 305
+  PASS  hız başarımları
+  PASS  100 km başarımı
+  PASS  geçersiz tur sayacı
+  PASS  temiz tur + 1:40
+  PASS  1:38.5 altın değil
+  PASS  genel en iyi tur 98.5
+  PASS  altın + gece + yağmur
+  PASS  en iyi tur güncellendi
+  PASS  araç bazlı en iyi tur
+  PASS  daha yavaş tur rekoru bozmaz
+  PASS  3 geçerli tur
+  PASS  pit servisi
+  PASS  ERS başarımı
+  PASS  2 araçla koleksiyoncu açılmaz
+  PASS  3 araçla koleksiyoncu açılır
+  PASS  4. sıra podyum değil
+  PASS  2. sıra podyum
+  PASS  zafer + istatistikler
+  PASS  toplam 14 başarım tanımlı
+  PASS  14/14 başarım açıldı
+  PASS  kayıt/yükleme başarımları korur
+  PASS  kayıt/yükleme mesafeyi korur
+  PASS  kayıt/yükleme araç rekorunu korur
+  PASS  menü özet satırı üretiliyor
+PROFILE_TEST unlocked=14 total=14 distance=108.0 best=88.2
+PROFILE_TEST PASS

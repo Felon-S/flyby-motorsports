@@ -1,0 +1,39 @@
+final_window_probe — ilk koşum (12:45:53–12:46:36) şeffaflık notu
+==============================================================
+Bu dosya, ilk gerçek pencere koşumunun ham çıktısı değildir (ilk koşumun stdout'u yalnız tool çağrısı
+geçmişinde kaldı ve test-only sondaki log dosyası kapatma hatası nedeniyle TXT dosyasına yazılamadı;
+ikinci koşum aynı çıktı dosyalarının üzerine yazdı). İlk koşumda ürün davranışı ikinci koşumla aynıydı;
+ilk koşumdaki 2 FAIL test sonda mantığındaki hatalardan kaynaklandı. Kayıt için özet:
+
+İlk koşum sonucu: FINAL_WINDOW SUMMARY passed=62 failed=2 leftover_temp=0 / FINAL_WINDOW FAIL
+
+FAIL 1: "(e) Settings.changed -> RenderDirector yeniden uyguladi: day/dry | apply_count 5 -> 5"
+  Neden: Test sırası ilk olarak zaten aktif olan day/dry durumunu istiyordu. Settings.time_of_day="day"
+  ve Settings.weather="dry" setter'ları değer zaten aynı olduğu için `changed` sinyali yaymaz (settings.gd
+  setter'ları: if v == weather: return). Dolayısıyla RenderDirector'un yeniden uygulaması beklenmez.
+  Ürün hatası değil, sonda beklentisi hatası. Sonraki tüm gerçek değişimlerde apply_count arttı:
+  sunset/dry 5->6, night/dry 6->7, day/rain 7->9 (+2; tod ve weather ayrı ayrı changed yaydı),
+  night/rain 9->10.
+  Düzeltme: Sondada yalnız durum gerçekten değiştiğinde apply_count artışı aranıyor; ilk day/dry için
+  "zaten aktif (no-op)" kontrolü yapılıyor. İkinci koşumda PASS.
+
+FAIL 2: "(e) gunes batisi gorunumu gunduzden farkli | day RGB=78.21 sunset RGB=77.12 fark=-1.09"
+  Neden: Sondanın ilk sürümü yalnız ortalama RGB skaler büyüklüğünü >2 farklı bekliyordu. Gün batımı
+  görüntüsü belirgin biçimde turuncu/kırmızı ve koyu gölgeli; ortalama parlaklığı gündüzle tesadüfen
+  yakın (78.78 luma vs 77.08). Ekran görüntüsünde gündüz mavi gökyüzü (R-B=-27.44), gün batımı turuncu
+  (R-B=+43.19), 3 kanal renk uzaklığı 75.51/255. Ürün hatası değil, sonda metriği hatası.
+  Düzeltme: Sonda artık ortalama R, G, B kanallarını ayrı kaydediyor ve renk uzaklığı (>15) + luma farkı
+  kullanıyor. İkinci koşumda sunset PASS (uzaklik=75.51), night PASS (uzaklik=138.18).
+
+İlk koşumun raporlanmayan sonda hataları (aynı koşumda fark edildi, ikinci koşum öncesi düzeltildi):
+  - _sample_fps içinde fps_p05/fps_p95 ms↔s birim hatası (0.06 FPS yazıyordu); 1000/p95_ms olarak düzeltildi.
+    İkinci koşumda fps_p05 58.75–59.04, fps_p95 61.17–61.27.
+  - _audio_state "rain"/"wind" anahtarlarını arıyordu; AudioDirector.get_debug_state loop adları
+    "rain_loop" ve "wind_speed_loop". Düzeltildi; ikinci koşumda yağmurda rain_loop_playing=true,
+    kuru durumlarda false doğrulandı.
+  - _log dosyası _ready sonunda kapatılıp son "FINAL_WINDOW PASS/FAIL" satırı için yeniden WRITE ile
+    açılıyordu; bu TXT'yi truncate ediyordu. Kapatma en sona alındı; ikinci koşumda TXT 118 satır tamdır.
+
+Ürün kaynaklı hiçbir hata bu düzeltmelerle gizlenmedi: ilk ve ikinci koşumda (a) grid rollout, (b) TA,
+(c) hood kamera/parlaklık, (d) AudioDirector geçişleri ve (e) 5 presetin tamamı ürün tarafında çalıştı;
+ikinci koşumda sonuç 64 PASS / 0 FAIL.

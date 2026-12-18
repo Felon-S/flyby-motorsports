@@ -1,0 +1,38 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/autotest_wrapper.tscn", timeout_ms=60000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:30 | AUTOTEST PASS (ancak test hâlâ zayıf; aşağıya bakın)
+stderr: boş.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+AUTOTEST_WRAPPER: main._autotest initially=false phase=0
+AUTOTEST_WRAPPER: ayni _process_autotest/_finish_autotest mantigi baslatildi (uretim main.gd degismedi)
+AUTOTEST t= 0.5  hız=  12.4 km/h  rpm=3331  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 15.4)
+AUTOTEST t= 1.0  hız=  30.9 km/h  rpm=2386  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 12.4)
+AUTOTEST t= 1.5  hız=  50.1 km/h  rpm=3960  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, 6.7)
+AUTOTEST t= 2.0  hız=  69.8 km/h  rpm=5789  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -1.6)
+AUTOTEST t= 2.5  hız=  90.3 km/h  rpm=7375  vites= 1  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -12.7)
+AUTOTEST t= 3.0  hız= 103.9 km/h  rpm=6221  vites= 2  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -26.2)
+AUTOTEST t= 3.5  hız= 120.9 km/h  rpm=7193  vites= 2  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -41.8)
+AUTOTEST t= 4.0  hız= 131.3 km/h  rpm=6152  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -59.4)
+AUTOTEST t= 4.5  hız= 144.6 km/h  rpm=6714  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -78.6)
+AUTOTEST t= 5.0  hız= 156.9 km/h  rpm=7271  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -99.6)
+AUTOTEST t= 5.5  hız= 140.5 km/h  rpm=6467  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -120.4)
+AUTOTEST t= 6.0  hız= 121.2 km/h  rpm=5594  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -138.5)
+AUTOTEST t= 6.5  hız= 102.4 km/h  rpm=4744  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -154.0)
+AUTOTEST t= 7.0  hız=  84.0 km/h  rpm=3918  vites= 3  teker=4  yan=0.00 g  aşınma=  0%  konum=(0.0, 0.6, -166.9)
+AUTOTEST t= 7.5  hız=  92.8 km/h  rpm=4498  vites= 3  teker=4  yan=1.36 g  aşınma=  0%  konum=(1.2, 0.6, -179.1)
+AUTOTEST t= 8.0  hız= 102.1 km/h  rpm=4935  vites= 3  teker=4  yan=1.00 g  aşınma=  0%  konum=(5.8, 0.6, -191.7)
+AUTOTEST t= 8.5  hız= 106.9 km/h  rpm=5829  vites= 3  teker=4  yan=0.65 g  aşınma=  0%  konum=(13.1, 0.5, -204.3)
+AUTOTEST t= 9.0  hız=  34.3 km/h  rpm=3695  vites= 3  teker=4  yan=0.10 g  aşınma=  1%  konum=(12.3, 0.5, -209.8)
+AUTOTEST t= 9.5  hız=  25.5 km/h  rpm=2659  vites= 1  teker=4  yan=0.39 g  aşınma=  1%  konum=(11.5, 0.5, -213.9)
+AUTOTEST t=10.0  hız=  15.6 km/h  rpm=4203  vites= 1  teker=4  yan=0.50 g  aşınma=  1%  konum=(10.8, 0.5, -216.7)
+AUTOTEST t=10.5  hız=   6.3 km/h  rpm=1158  vites= 1  teker=4  yan=0.29 g  aşınma=  2%  konum=(9.900001, 0.5, -218.1)
+AUTOTEST t=11.0  hız=   0.0 km/h  rpm=1101  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(9.8, 0.5, -218.3)
+AUTOTEST t=11.5  hız=   0.0 km/h  rpm=1100  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(9.8, 0.5, -218.3)
+AUTOTEST t=12.0  hız=   0.0 km/h  rpm=1100  vites= 1  teker=4  yan=0.00 g  aşınma=  2%  konum=(9.8, 0.5, -218.3)
+AUTOTEST özet: max_hız=157.2 km/h  max_rpm=7576  min_rpm=1100  vitesler=[1, 2, 3]  max_temas=4/4  mesafe=234.5 m  tur_süresi=12.00 s  yan=9.17 g  aşınma=2%
+AUTOTEST tekerlek yükü: FL:2297N FR:2312N RL:2593N RR:2606N
+AUTOTEST PASS
+
+Zayıflık kanıtı (Tur 2): t≈8.5'te x=13.1 m (pist yarı genişliği 5.8 m → pist dışı), t≈9.0'da hız 106.9→34.3 km/h, t≈11.0'da 0 km/h ve araç (9.8, 0.5, -218.3)'te duruyor; current_lap hâlâ 1, tur tamamlanmadı; buna rağmen AUTOTEST PASS. Baseline'da 127.6 km/h / 170.1 m idi; yeni fizikle maks hız 157.2 km/h, mesafe 234.5 m oldu ama zayıflık aynı kaldı (tur tamamlama, pist dışı, lap_invalid, çarpışma kontrolleri yok).

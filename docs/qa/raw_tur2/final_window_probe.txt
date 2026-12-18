@@ -1,0 +1,118 @@
+=== FINAL WINDOW PROBE 2026-12-18T09:48:00 ===
+ENV engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU driver=opengl3 display=Windows window=(1600, 900) screen=(1920, 1200) vsync=1
+  PASS  gercek pencere (headless degil) | Windows
+  PASS  AudioDirector autoload mevcut
+  PASS  DriverProfile autoload mevcut
+  PASS  Settings autoload mevcut
+  PASS  profil yolu izole edildi | user://flyby_qa_final_profile.cfg
+SETTINGS_INIT quality=2 tod=day weather=dry camera=0 selected=flyby_gtp
+MAIN loaded ms=955
+  PASS  ana menu Phase.MENU baslangic
+SHOT qa_final_menu {"dark_fraction_luma_lt8":0.125,"height":900,"max_luma_255":255.0,"mean_b_255":52.3,"mean_g_255":50.08,"mean_luma_255":49.99,"mean_r_255":48.91,"mean_rgb_255":50.43,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_menu.png","samples":57600,"save_err":0,"width":1600}
+AUDIO menu0 {"boost":false,"mode":"menu","music_playing":true,"music_position":4.074,"rain_loop_playing":false,"results_active":false,"results_return_mode":"menu","track":"menu_theme","weather":"dry","wind":false,"wind_loop_playing":false}
+  PASS  (d) menu -> menu_theme caliyor | track=menu_theme mode=menu playing=true pos=4.07
+
+== (a) YARIS: menu race_requested.emit('apex_v10') + grid rollout ==
+A_RACE_REQ {"ai_count":4,"audio":{"boost":false,"mode":"race","music_playing":true,"music_position":0.076,"rain_loop_playing":false,"results_active":false,"results_return_mode":"menu","track":"race_theme","weather":"dry","wind":false,"wind_loop_playing":false},"best_lap_time":-1.0,"camera_mode":0,"car_id":"apex_v10","current_lap":1,"current_lap_time":0.0,"game_mode":"race","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"legacy_model":false,"message":"","n":2897,"phase":2,"race_active":false,"race_position":5,"speed_kmh":0.8,"track_index":2861,"visual_id":"apex_v10"}
+  PASS  (a) sinyal -> game_mode=race, COUNTDOWN
+  PASS  (a) RaceSession + 4 AI + P5 grid
+  PASS  (a) apex_v10 profili + TRELLIS modeli aktif
+  PASS  (a) HUD yaris oturumunda gorunur
+  PASS  (d) yaris -> race_theme caliyor | track=race_theme mode=race playing=true
+A_GREEN {"best_lap_time":-1.0,"camera_mode":0,"car_id":"apex_v10","current_lap":1,"current_lap_time":0.0,"game_mode":"race","grid_crossed":false,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":true,"message":"","n":2897,"phase":3,"race_active":true,"race_position":5,"speed_kmh":0.2,"track_index":2861}
+  PASS  (a) countdown sonu -> Phase.RACE, race_active
+  PASS  (a) yesil isikta grid oncesi durum temiz | lap=1 last=-1.000 invalid=false grid_crossed=false idx=2861
+A_GRID_CROSSING {"best_lap_time":-1.0,"camera_mode":0,"car_id":"apex_v10","current_lap":1,"current_lap_time":4.1,"found":true,"game_mode":"race","grid_crossed":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"max_speed_pre_cross_kmh":119.5,"message":"","n":2897,"phase":3,"prev":{"best_lap_time":-1.0,"camera_mode":0,"car_id":"apex_v10","current_lap":1,"current_lap_time":4.083,"game_mode":"race","grid_crossed":false,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":true,"message":"","n":2897,"phase":3,"race_active":true,"race_position":5,"speed_kmh":119.1,"track_index":2896},"race_active":true,"race_position":5,"speed_kmh":119.5,"track_index":0,"wall_ms_after_green":4090}
+  PASS  (a) gazla ilk start cizgisi gecisi algilandi | wall_ms=4090
+  PASS  (a) ilk start gecisinde current_lap == 1 (hayalet tur yok) | current_lap=1
+  PASS  (a) ilk start gecisinde last_lap_time == -1 | last_lap_time=-1.000
+  PASS  (a) ilk start gecisinde lap_invalid == false | lap_invalid=false message=''
+  PASS  (a) gecis aninda yaris aktif ve arac hareketli | speed=119.5 km/h lap_time=4.100 s prev_idx=2896 idx=0
+SHOT qa_final_race_apex_v10_chase {"dark_fraction_luma_lt8":0.071,"height":900,"max_luma_255":255.0,"mean_b_255":96.1,"mean_g_255":85.35,"mean_luma_255":83.77,"mean_r_255":74.28,"mean_rgb_255":85.24,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_race_apex_v10_chase.png","samples":57600,"save_err":0,"width":1600}
+SHOT qa_final_hood_apex_v10 {"dark_fraction_luma_lt8":0.029,"height":900,"max_luma_255":255.0,"mean_b_255":106.79,"mean_g_255":85.31,"mean_luma_255":84.7,"mean_r_255":75.17,"mean_rgb_255":89.09,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_hood_apex_v10.png","samples":57600,"save_err":0,"width":1600}
+HOOD apex_v10 {"camera_mode":1,"camera_pos":[-1.55,2.22,-41.15],"camera_y":2.216,"car_id":"apex_v10","car_y":0.647,"chase_camera_mode":1,"label":"apex_v10","legacy_model":false,"shot":{"dark_fraction_luma_lt8":0.029,"height":900,"max_luma_255":255.0,"mean_b_255":106.79,"mean_g_255":85.31,"mean_luma_255":84.7,"mean_r_255":75.17,"mean_rgb_255":89.09,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_hood_apex_v10.png","samples":57600,"save_err":0,"width":1600},"speed_kmh":141.5}
+  PASS  (c) apex_v10 KAMERA hood mode 1 aktif
+  PASS  (c) apex_v10 hood goruntusu siyah degil (ort RGB > 20/255) | mean_rgb=89.09 luma=84.70 > 20
+  PASS  (c) apex_v10 hood kamera y ~2.18 araliginda | camera_y=2.216 m (car_y=0.647)
+
+== (d) menuye donus + (b) time_attack_requested.emit('monza_lmh') ==
+AUDIO menu_after_race {"boost":false,"mode":"menu","music_playing":true,"music_position":0.521,"rain_loop_playing":false,"results_active":false,"results_return_mode":"menu","track":"menu_theme","weather":"dry","wind":false,"wind_loop_playing":true}
+  PASS  (d) yaristan menuye donus -> menu_theme | track=menu_theme mode=menu playing=true
+B_TA_REQ {"audio":{"boost":false,"mode":"time_attack","music_playing":true,"music_position":0.033,"rain_loop_playing":false,"results_active":false,"results_return_mode":"menu","track":"time_attack_theme","weather":"dry","wind":false,"wind_loop_playing":true},"best_lap_time":-1.0,"camera_mode":0,"car_id":"monza_lmh","current_lap":1,"current_lap_time":0.0,"game_mode":"time_attack","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"legacy_model":false,"message":"","n":2897,"phase":2,"race_active":false,"race_position":5,"race_session_null":true,"speed_kmh":0.7,"ta_laps_completed":0,"ta_session_best":-1.0,"ta_timing_started":false,"ta_total_laps":3,"ta_valid":true,"track_index":2889,"visual_id":"monza_lmh"}
+  PASS  (b) time_attack_requested -> game_mode=time_attack, TimeAttack oturumu, AI yok
+  PASS  (b) monza_lmh profili + TRELLIS modeli aktif
+  PASS  (d) sira/zaman saldirisi -> time_attack_theme caliyor | track=time_attack_theme mode=time_attack playing=true
+  PASS  (b) HUD gorunur, COUNTDOWN, TA 3 tur | hud=true phase=2 total_laps=3
+B_TA_GREEN {"best_lap_time":-1.0,"camera_mode":0,"car_id":"monza_lmh","current_lap":1,"current_lap_time":0.0,"game_mode":"time_attack","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"message":"","n":2897,"phase":3,"race_active":true,"race_position":5,"speed_kmh":0.0,"ta_laps_completed":0,"ta_session_best":-1.0,"ta_timing_started":false,"ta_total_laps":3,"track_index":2889}
+  PASS  (b) yesil isikta TA suresi henuz baslamadi (grid rollout) | timing_started=false lap_time=0.000
+B_TA_START_LINE {"best_lap_time":-1.0,"camera_mode":0,"car_id":"monza_lmh","current_lap":1,"current_lap_time":0.0,"found":true,"game_mode":"time_attack","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"message":"ZAMAN TURU BAŞLADI","n":2897,"phase":3,"prev":{"best_lap_time":-1.0,"camera_mode":0,"car_id":"monza_lmh","current_lap":1,"current_lap_time":1.717,"game_mode":"time_attack","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"message":"","n":2897,"phase":3,"race_active":true,"race_position":5,"speed_kmh":66.2,"ta_laps_completed":0,"ta_session_best":-1.0,"ta_timing_started":false,"ta_total_laps":3,"track_index":2896},"race_active":true,"race_position":5,"speed_kmh":66.9,"ta_laps_completed":0,"ta_session_best":-1.0,"ta_timing_started":true,"ta_total_laps":3,"track_index":0,"wall_ms_after_green":1733}
+  PASS  (b) start cizgisi gecildi -> TA zamani basladi | wall_ms=1733
+  PASS  (b) TA start aninda tur 1, hayalet tur yok, saat sifirdan basladi | lap=1 last=-1.000 invalid=false lap_time=0.000 speed=66.9
+B_TA_RUNNING {"audio":{"boost":false,"mode":"time_attack","music_playing":true,"music_position":5.466,"rain_loop_playing":false,"results_active":false,"results_return_mode":"menu","track":"time_attack_theme","weather":"dry","wind":false,"wind_loop_playing":false},"best_lap_time":-1.0,"camera_mode":0,"car_id":"monza_lmh","current_lap":1,"current_lap_time":0.817,"game_mode":"time_attack","grid_crossed":false,"hud_visible":true,"lap_invalid":false,"last_lap_time":-1.0,"left_start_area":false,"message":"ZAMAN TURU BAŞLADI","n":2897,"phase":3,"race_active":true,"race_position":5,"speed_kmh":98.3,"ta_laps_completed":0,"ta_session_best":-1.0,"ta_timing_started":true,"ta_total_laps":3,"track_index":9}
+  PASS  (b) TA oturumu/HUD calisiyor: sure ilerliyor, arac hizli, tur gecerli | lap_time=0.817 s speed=98.3 km/h lap=1 invalid=false
+  PASS  (d) TA surusu boyunca time_attack_theme korunuyor
+SHOT qa_final_time_attack_monza_lmh {"dark_fraction_luma_lt8":0.061,"height":900,"max_luma_255":255.0,"mean_b_255":90.34,"mean_g_255":79.46,"mean_luma_255":78.14,"mean_r_255":69.54,"mean_rgb_255":79.78,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_time_attack_monza_lmh.png","samples":57600,"save_err":0,"width":1600}
+SHOT qa_final_hood_monza_lmh {"dark_fraction_luma_lt8":0.028,"height":900,"max_luma_255":255.0,"mean_b_255":99.85,"mean_g_255":81.63,"mean_luma_255":80.87,"mean_r_255":71.85,"mean_rgb_255":84.45,"min_luma_255":0.51,"ok":true,"path":"res://docs/qa/screenshots/qa_final_hood_monza_lmh.png","samples":57600,"save_err":0,"width":1600}
+HOOD monza_lmh {"camera_mode":1,"camera_pos":[0.0,2.19,-38.37],"camera_y":2.186,"car_id":"monza_lmh","car_y":0.615,"chase_camera_mode":1,"label":"monza_lmh","legacy_model":false,"shot":{"dark_fraction_luma_lt8":0.028,"height":900,"max_luma_255":255.0,"mean_b_255":99.85,"mean_g_255":81.63,"mean_luma_255":80.87,"mean_r_255":71.85,"mean_rgb_255":84.45,"min_luma_255":0.51,"ok":true,"path":"res://docs/qa/screenshots/qa_final_hood_monza_lmh.png","samples":57600,"save_err":0,"width":1600},"speed_kmh":119.7}
+  PASS  (c) monza_lmh KAMERA hood mode 1 aktif
+  PASS  (c) monza_lmh hood goruntusu siyah degil (ort RGB > 20/255) | mean_rgb=84.45 luma=80.87 > 20
+  PASS  (c) monza_lmh hood kamera y ~2.18 araliginda | camera_y=2.186 m (car_y=0.615)
+
+== (d) sonuc akisi: time attack 3 tur tamamlandi -> results/victory_sting ==
+D_RES_FINAL {"finished":true,"laps_completed":3,"valid":false}
+D_RESULTS {"audio":{"boost":false,"mode":"results","music_playing":true,"music_position":0.711,"rain_loop_playing":false,"results_active":true,"results_return_mode":"time_attack","track":"victory_sting","weather":"dry","wind":false,"wind_loop_playing":true},"current_lap":1,"game_mode":"time_attack","race_active":false,"results_open":true}
+  PASS  (d) gercek sonuc akisi: sonuc katmani acik, yaris aktif degil
+  PASS  (d) sonuc -> results/victory_sting caliyor | mode=results track=victory_sting playing=true results_active=true return=time_attack
+SHOT qa_final_results_time_attack {"dark_fraction_luma_lt8":0.447,"height":900,"max_luma_255":239.66,"mean_b_255":21.01,"mean_g_255":17.4,"mean_luma_255":17.4,"mean_r_255":16.19,"mean_rgb_255":18.2,"min_luma_255":0.79,"ok":true,"path":"res://docs/qa/screenshots/qa_final_results_time_attack.png","samples":57600,"save_err":0,"width":1600}
+AUDIO menu_after_results {"boost":false,"mode":"menu","music_playing":true,"music_position":0.509,"rain_loop_playing":false,"results_active":false,"results_return_mode":"time_attack","track":"menu_theme","weather":"dry","wind":false,"wind_loop_playing":false}
+  PASS  (d) sonuctan menuye donus -> menu_theme | track=menu_theme mode=menu playing=true
+
+== (e) Settings.time_of_day / weather -> RenderDirector + ekran parlakligi + kisa FPS ==
+  PASS  (e) gorsel test oturumu (monza_lmh yarisi) basladi
+  PASS  (e) RenderDirector dugumu mevcut
+SHOT qa_final_vis_day_dry {"dark_fraction_luma_lt8":0.071,"height":900,"max_luma_255":255.0,"mean_b_255":91.25,"mean_g_255":79.62,"mean_luma_255":77.1,"mean_r_255":63.81,"mean_rgb_255":78.23,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_vis_day_dry.png","samples":57600,"save_err":0,"width":1600}
+VIS tod=day weather=dry render={"ambient_energy":0.660000026226044,"applied_frame":905,"apply_count":5,"fog_density":0.00052000000141561,"glow_enabled":false,"quality":2,"rain_amount":360,"rain_visible":false,"sky_exposure":0.955,"sun_energy":1.41999995708466,"sun_shadow":true,"time_of_day":"day","tonemap":3,"tonemap_exposure":0.959999978542328,"weather":"dry"} shot_mean_rgb=78.23 shot_luma=77.10 audio_weather=dry rain_loop=false fps_avg=60.68 fps_min=58.37 fps_p05=59.04 frame_p95=16.939 draws_avg=730.2 draws_max=738 prims_avg=1514722 mem_mib=123.54
+  PASS  (e) RenderDirector preset uygulandi: day/dry | sun_energy=1.42 ambient=0.66 fog=0.00052 exposure=0.96 apply_count=5
+  PASS  (e) yagmur durumu RenderDirector rain_visible ile tutarli: day/dry | rain_visible=false rain_amount=360
+  PASS  (e) baslangic preseti zaten aktif (no-op, yeniden uygulama gerekmez): day/dry | apply_count=5 degismedi
+  PASS  (e) ekran goruntusu siyah degil: day/dry | mean_rgb=78.23 luma=77.10
+SHOT qa_final_vis_sunset_dry {"dark_fraction_luma_lt8":0.385,"height":900,"max_luma_255":255.0,"mean_b_255":56.73,"mean_g_255":74.74,"mean_luma_255":78.8,"mean_r_255":99.92,"mean_rgb_255":77.13,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_vis_sunset_dry.png","samples":57600,"save_err":0,"width":1600}
+VIS tod=sunset weather=dry render={"ambient_energy":0.779999971389771,"applied_frame":1422,"apply_count":6,"fog_density":0.0007999999797903,"glow_enabled":false,"quality":2,"rain_amount":360,"rain_visible":false,"sky_exposure":0.95,"sun_energy":1.70000004768372,"sun_shadow":true,"time_of_day":"sunset","tonemap":3,"tonemap_exposure":1.0,"weather":"dry"} shot_mean_rgb=77.13 shot_luma=78.80 audio_weather=dry rain_loop=false fps_avg=60.69 fps_min=58.21 fps_p05=59.01 frame_p95=16.945 draws_avg=925.4 draws_max=936 prims_avg=1759186 mem_mib=123.57
+  PASS  (e) RenderDirector preset uygulandi: sunset/dry | sun_energy=1.70 ambient=0.78 fog=0.00080 exposure=1.00 apply_count=6
+  PASS  (e) yagmur durumu RenderDirector rain_visible ile tutarli: sunset/dry | rain_visible=false rain_amount=360
+  PASS  (e) Settings.changed -> RenderDirector yeniden uyguladi: sunset/dry | apply_count 5 -> 6
+  PASS  (e) ekran goruntusu siyah degil: sunset/dry | mean_rgb=77.13 luma=78.80
+SHOT qa_final_vis_night_dry {"dark_fraction_luma_lt8":0.535,"height":900,"max_luma_255":255.0,"mean_b_255":46.18,"mean_g_255":28.13,"mean_luma_255":28.17,"mean_r_255":22.19,"mean_rgb_255":32.17,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_vis_night_dry.png","samples":57600,"save_err":0,"width":1600}
+VIS tod=night weather=dry render={"ambient_energy":0.860000014305115,"applied_frame":1599,"apply_count":7,"fog_density":0.00130000000353903,"glow_enabled":false,"quality":2,"rain_amount":360,"rain_visible":false,"sky_exposure":1.0,"sun_energy":0.949999988079071,"sun_shadow":true,"time_of_day":"night","tonemap":3,"tonemap_exposure":1.08000004291534,"weather":"dry"} shot_mean_rgb=32.17 shot_luma=28.17 audio_weather=dry rain_loop=false fps_avg=60.66 fps_min=57.31 fps_p05=58.75 frame_p95=17.021 draws_avg=774.5 draws_max=777 prims_avg=1336071 mem_mib=123.65
+  PASS  (e) RenderDirector preset uygulandi: night/dry | sun_energy=0.95 ambient=0.86 fog=0.00130 exposure=1.08 apply_count=7
+  PASS  (e) yagmur durumu RenderDirector rain_visible ile tutarli: night/dry | rain_visible=false rain_amount=360
+  PASS  (e) Settings.changed -> RenderDirector yeniden uyguladi: night/dry | apply_count 6 -> 7
+  PASS  (e) ekran goruntusu siyah degil: night/dry | mean_rgb=32.17 luma=28.17
+SHOT qa_final_vis_day_rain {"dark_fraction_luma_lt8":0.377,"height":900,"max_luma_255":255.0,"mean_b_255":71.61,"mean_g_255":52.91,"mean_luma_255":51.76,"mean_r_255":41.16,"mean_rgb_255":55.23,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_vis_day_rain.png","samples":57600,"save_err":0,"width":1600}
+VIS tod=day weather=rain render={"ambient_energy":0.593999981880188,"applied_frame":1776,"apply_count":9,"fog_density":0.00279999990016222,"glow_enabled":false,"quality":2,"rain_amount":760,"rain_visible":true,"sky_exposure":1.0,"sun_energy":0.539600014686584,"sun_shadow":true,"time_of_day":"day","tonemap":3,"tonemap_exposure":0.912000000476837,"weather":"rain"} shot_mean_rgb=55.23 shot_luma=51.76 audio_weather=rain rain_loop=true fps_avg=60.67 fps_min=57.31 fps_p05=59.04 frame_p95=16.938 draws_avg=697.0 draws_max=697 prims_avg=1114290 mem_mib=126.27
+  PASS  (e) RenderDirector preset uygulandi: day/rain | sun_energy=0.54 ambient=0.59 fog=0.00280 exposure=0.91 apply_count=9
+  PASS  (e) yagmur durumu RenderDirector rain_visible ile tutarli: day/rain | rain_visible=true rain_amount=760
+  PASS  (e) Settings.changed -> RenderDirector yeniden uyguladi: day/rain | apply_count 7 -> 9
+  PASS  (e) ekran goruntusu siyah degil: day/rain | mean_rgb=55.23 luma=51.76
+SHOT qa_final_vis_night_rain {"dark_fraction_luma_lt8":0.555,"height":900,"max_luma_255":255.0,"mean_b_255":44.99,"mean_g_255":28.76,"mean_luma_255":28.23,"mean_r_255":20.75,"mean_rgb_255":31.5,"min_luma_255":0.0,"ok":true,"path":"res://docs/qa/screenshots/qa_final_vis_night_rain.png","samples":57600,"save_err":0,"width":1600}
+VIS tod=night weather=rain render={"ambient_energy":0.902999997138977,"applied_frame":1953,"apply_count":10,"fog_density":0.0031999999191612,"glow_enabled":false,"quality":2,"rain_amount":760,"rain_visible":true,"sky_exposure":1.0,"sun_energy":0.361000001430511,"sun_shadow":true,"time_of_day":"night","tonemap":3,"tonemap_exposure":1.12320005893707,"weather":"rain"} shot_mean_rgb=31.50 shot_luma=28.23 audio_weather=rain rain_loop=true fps_avg=60.67 fps_min=51.21 fps_p05=58.79 frame_p95=17.010 draws_avg=758.0 draws_max=758 prims_avg=1177002 mem_mib=126.27
+  PASS  (e) RenderDirector preset uygulandi: night/rain | sun_energy=0.36 ambient=0.90 fog=0.00320 exposure=1.12 apply_count=10
+  PASS  (e) yagmur durumu RenderDirector rain_visible ile tutarli: night/rain | rain_visible=true rain_amount=760
+  PASS  (e) Settings.changed -> RenderDirector yeniden uyguladi: night/rain | apply_count 9 -> 10
+  PASS  (e) ekran goruntusu siyah degil: night/rain | mean_rgb=31.50 luma=28.23
+VIS_SUMMARY day_rgb=78.23 sunset_rgb=77.13 night_rgb=32.17 day_rain_rgb=55.23 night_rain_rgb=31.50 last=31.50
+VIS_CHANNELS day R=63.81 G=79.62 B=91.25 R-B=-27.44 | sunset R=99.92 G=74.74 B=56.73 R-B=43.19 | night R=22.19 G=28.13 B=46.18 | renk_uzakligi sunset=75.51 night=138.18
+  PASS  (e) gunes batisi gorunumu gunduzden farkli (R/G/B renk uzakligi) | day RGB=(63.81,79.62,91.25) sunset RGB=(99.92,74.74,56.73) uzaklik=75.51 > 15; R-B day=-27.44 sunset=43.19
+  PASS  (e) gece gorunumu gunduzden farkli | day RGB=78.23 night RGB=32.17 parlaklik_farki=-46.06 renk_uzakligi=138.18
+  PASS  (e) yagmur partikulleri aktif | rain_amount=760
+  PASS  (e) Settings.weather=rain -> AudioDirector.set_weather | audio_weather=rain
+
+== TEMIZLIK ==
+profile restored path=user://flyby_profile.cfg temp_exists=false
+cleanup user://flyby_qa_final_profile.cfg exists=false
+cleanup user://flyby_qa_final_records.cfg exists=false
+cleanup user://flyby_qa_final_ghost_monza_lmh.json exists=false
+cleanup user://flyby_qa_final_ghost_apex_v10.json exists=false
+cleanup user://flyby_qa_final_ghost_flyby_gtp.json exists=false
+FINAL_WINDOW SUMMARY passed=64 failed=0 leftover_temp=0
+FINAL_WINDOW PASS

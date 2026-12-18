@@ -1,0 +1,13 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/qa_araclar_sahne_probe.tscn", timeout_ms=120000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:32 (main.tscn gerçek Monza başlangıç düzlüğü, 5 araç, her biri 360 fizik karesi tam gaz; Engine.time_scale=4)
+Not: Bu dosya main'den gelen yeni testtir; QA Tur 2 kapsamında ayrıca koşturuldu. stderr: aynı TRELLIS invalid UID uyarıları.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+ARAC_SAHNE id=flyby_gtp profile=flyby_gtp visual=flyby_gtp legacy=true contacts_start=4/4 contacts_end=4/4 speed_after_3s=107.3 km/h max_speed=107.3 km/h gear=2 max_gear=2 rpm=6409 dist=45.2m wheel_spin=133.62 rad rig_link_ok=true rig_err=0.0000m mass=1000kg drive=RWD finite=true
+ARAC_SAHNE id=apex_v10 profile=apex_v10 visual=apex_v10 legacy=false contacts_start=4/4 contacts_end=4/4 speed_after_3s=93.6 km/h max_speed=93.6 km/h gear=2 max_gear=2 rpm=7191 dist=38.8m wheel_spin=89.02 rad rig_link_ok=true rig_err=0.0000m mass=1245kg drive=RWD finite=true
+ARAC_SAHNE id=monza_lmh profile=monza_lmh visual=monza_lmh legacy=false contacts_start=4/4 contacts_end=4/4 speed_after_3s=112.1 km/h max_speed=112.1 km/h gear=3 max_gear=3 rpm=7074 dist=48.0m wheel_spin=136.00 rad rig_link_ok=true rig_err=0.0000m mass=1030kg drive=AWD finite=true
+ARAC_SAHNE id=vortex_gt3 profile=vortex_gt3 visual=vortex_gt3 legacy=false contacts_start=4/4 contacts_end=4/4 speed_after_3s=102.2 km/h max_speed=102.2 km/h gear=2 max_gear=2 rpm=5841 dist=44.0m wheel_spin=105.35 rad rig_link_ok=true rig_err=0.0000m mass=1300kg drive=RWD finite=true
+ARAC_SAHNE id=aurora_lmh profile=aurora_lmh visual=aurora_lmh legacy=false contacts_start=4/4 contacts_end=4/4 speed_after_3s=110.4 km/h max_speed=110.4 km/h gear=2 max_gear=2 rpm=8099 dist=44.8m wheel_spin=129.11 rad rig_link_ok=true rig_err=0.0000m mass=1040kg drive=AWD finite=true
+ARACLAR_SAHNE_PROBE PASS

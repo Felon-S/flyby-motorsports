@@ -1,0 +1,74 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/track_audit.tscn", timeout_ms=60000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:31 | af98f3f
+Not: stderr'de çıkışta RendererDummy/RID ve 26 ObjectDB leak uyarıları vardır (headless test artefaktı).
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+AUDIT centerline_samples=2897 track_length=5792.9
+AUDIT labels_total=45 sponsor_boards=12
+AUDIT label3d_default_double_sided=true (true ise arka yuzden ayna yazi gorunur)
+AUDIT sponsor_facing_along_forward=12/12
+  SPONSOR { "text": "FLYBY", "pos": (153.3, 4.2, -1244.4), "face": (0.71, 0.0, -0.71), "tangent": (0.71, 0.01, -0.71), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "MOTORSPORTS", "pos": (410.2, 6.2, -1359.9), "face": (0.92, 0.0, -0.38), "tangent": (0.92, 0.01, -0.38), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "VELOCE", "pos": (727.2, 9.7, -1518.8), "face": (0.99, 0.0, -0.15), "tangent": (0.99, 0.0, -0.15), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "23", "pos": (928.5, 10.5, -1517.8), "face": (1.0, 0.0, -0.09), "tangent": (1.0, 0.0, -0.09), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "APEX V10", "pos": (1055.5, 9.6, -1322.7), "face": (0.11, 0.0, 0.99), "tangent": (0.11, -0.01, 0.99), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "MONZA", "pos": (909.6, 8.5, -1099.9), "face": (-0.66, 0.0, 0.75), "tangent": (-0.66, -0.01, 0.75), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "FLYBY", "pos": (755.4, 6.1, -864.0), "face": (-0.62, 0.0, 0.78), "tangent": (-0.62, -0.01, 0.78), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "MOTORSPORTS", "pos": (517.5, 4.6, -592.5), "face": (-0.57, 0.0, 0.82), "tangent": (-0.57, -0.01, 0.82), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "VELOCE", "pos": (339.5, 1.9, -279.6), "face": (-0.5, 0.0, 0.86), "tangent": (-0.5, 0.0, 0.86), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "23", "pos": (208.9, 1.5, 24.4), "face": (0.0, 0.0, 1.0), "tangent": (0.0, 0.0, 1.0), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "APEX V10", "pos": (244.9, 0.9, 384.3), "face": (0.0, 0.0, 1.0), "tangent": (0.0, 0.0, 1.0), "dot_face_tangent": 1.0 }
+  SPONSOR { "text": "MONZA", "pos": (208.2, 0.4, 743.5), "face": (-0.05, 0.0, 1.0), "tangent": (-0.05, 0.0, 1.0), "dot_face_tangent": 1.0 }
+AUDIT marshal_huts=8
+  MARSHAL { "pos": (271.1, 5.2, -1288.6), "yaw_deg": 122.9, "dot_forward": 1.0 }
+  MARSHAL { "pos": (733.1, 9.7, -1480.4), "yaw_deg": 98.7, "dot_forward": 1.0 }
+  MARSHAL { "pos": (984.2, 10.6, -1501.8), "yaw_deg": 40.9, "dot_forward": 1.0 }
+  MARSHAL { "pos": (828.6, 7.5, -1011.3), "yaw_deg": -41.1, "dot_forward": 1.0 }
+  MARSHAL { "pos": (469.2, 3.9, -528.8), "yaw_deg": -35.3, "dot_forward": 1.0 }
+  MARSHAL { "pos": (205.8, 1.5, -15.5), "yaw_deg": 0.5, "dot_forward": 1.0 }
+  MARSHAL { "pos": (206.1, 0.8, 584.3), "yaw_deg": 0.0, "dot_forward": 1.0 }
+  MARSHAL { "pos": (24.7, 0.1, 592.5), "yaw_deg": -176.1, "dot_forward": 1.0 }
+AUDIT tirewall visuals=24 colliders=12 coverage_ratio=0.5
+AUDIT tirewall_visual_spacing min=2.114 mean=2.986 max=4.079
+  TIRE_COLLIDER idx=0 visual_idx=0 pos=(-15.98, 0.79, -838.29) r=0.44
+  TIRE_COLLIDER idx=1 visual_idx=2 pos=(-15.98, 0.81, -846.44) r=0.44
+  TIRE_COLLIDER idx=2 visual_idx=4 pos=(-15.98, 0.82, -854.6) r=0.44
+  TIRE_COLLIDER idx=3 visual_idx=6 pos=(-15.98, 0.84, -862.76) r=0.44
+  TIRE_COLLIDER idx=4 visual_idx=8 pos=(-15.98, 0.85, -870.92) r=0.44
+  TIRE_COLLIDER idx=5 visual_idx=10 pos=(-15.85, 0.86, -877.45) r=0.44
+AUDIT tirewall_visuals_without_own_collider=12 (even=12, odd=12) worst_offset=4.079 m at (-15.98, 0.8, -842.37)
+AUDIT tirewall_first=(-15.98, 0.79, -838.29) last=(4.58, 0.9, -895.9)
+AUDIT tirewall_collider_spacing min=4.24 max=8.159 collider_radius=0.44 (diameter=0.88)
+AUDIT wall side=-1.0 inner_face_offset=15.8+extra folded_segments=3 cusp_indices(radius<offset)=22
+  WALL_FOLD side=-1.0 range=917..919 n=3 mid_i=918 pos=(661.1, 9.6, -1474.0) center_radius=15.29 signed_radius=7.29 seg_dot=-0.116
+AUDIT wall side=1.0 inner_face_offset=15.8+extra folded_segments=6 cusp_indices(radius<offset)=40
+  WALL_FOLD side=1.0 range=387..388 n=2 mid_i=387 pos=(10.2, 0.2, -771.0) center_radius=18.82 signed_radius=8.67 seg_dot=-0.122
+  WALL_FOLD side=1.0 range=926..929 n=4 mid_i=927 pos=(667.3, 9.6, -1490.6) center_radius=15.62 signed_radius=7.38 seg_dot=-0.018
+AUDIT wall_fold_totals folded_segments=9 cusp_indices=62
+AUDIT centerline_radius min=12.73 at idx=394 pos=(22.2, 0.2, -777.6) indices_below_16.25=9 below_12=0
+AUDIT mesh_normals (direct MeshInstance3D children of Track):
+  MESH RoadMesh surface=0 format=34359738393 has_normal_flag=false vertices=17382 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH EdgeLines surface=0 format=34359738375 has_normal_flag=true vertices=34764 normals=34764 zero_normals=0 downward_normals=34764 material=StandardMaterial3D
+  MESH RunoffMesh surface=0 format=34359738393 has_normal_flag=false vertices=34212 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH GravelTraps surface=0 format=34359738393 has_normal_flag=false vertices=4080 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH KerbsMesh surface=0 format=34359738399 has_normal_flag=true vertices=4692 normals=4692 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH BarrierMesh surface=0 format=34359738383 has_normal_flag=true vertices=93546 normals=93546 zero_normals=0 downward_normals=12362 material=StandardMaterial3D
+  MESH RettifiloEscapeRoadMesh surface=0 format=34359738385 has_normal_flag=false vertices=528 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH EscapeRoadLines surface=0 format=34359738383 has_normal_flag=true vertices=792 normals=792 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH EscapeOuterBarrierMesh surface=0 format=34359738383 has_normal_flag=true vertices=954 normals=954 zero_normals=0 downward_normals=101 material=StandardMaterial3D
+  MESH EscapeOuterApronMesh surface=0 format=34359738385 has_normal_flag=false vertices=528 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH GreenRunoffIslandMesh surface=0 format=34359738385 has_normal_flag=false vertices=312 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH EscapeIslandChevrons surface=0 format=34359738383 has_normal_flag=true vertices=72 normals=72 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH T1T2KerbsMesh surface=0 format=34359738383 has_normal_flag=true vertices=246 normals=246 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH T1T2SausageKerbsMesh surface=0 format=34359738383 has_normal_flag=true vertices=486 normals=486 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH RoggiaEscapeApronMesh surface=0 format=34359738385 has_normal_flag=false vertices=240 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH PitLane surface=0 format=34359738385 has_normal_flag=false vertices=3000 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH PitBox1 surface=0 format=34359738383 has_normal_flag=true vertices=60 normals=60 zero_normals=0 downward_normals=36 material=StandardMaterial3D
+  MESH PitBox2 surface=0 format=34359738383 has_normal_flag=true vertices=60 normals=60 zero_normals=0 downward_normals=36 material=StandardMaterial3D
+  MESH PitBox3 surface=0 format=34359738383 has_normal_flag=true vertices=60 normals=60 zero_normals=0 downward_normals=36 material=StandardMaterial3D
+  MESH @MeshInstance3D@286 surface=0 format=34359738383 has_normal_flag=true vertices=1380 normals=1380 zero_normals=0 downward_normals=1152 material=StandardMaterial3D
+  MESH Paddock surface=0 format=34359738385 has_normal_flag=false vertices=3030 normals=0 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH StartLine surface=0 format=34359738383 has_normal_flag=true vertices=192 normals=192 zero_normals=0 downward_normals=0 material=StandardMaterial3D
+  MESH Terrain surface=0 format=34359738399 has_normal_flag=true vertices=34764 normals=34764 zero_normals=0 downward_normals=0 material=StandardMaterial3D
