@@ -1,0 +1,32 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/qa_araclar_probe.tscn", timeout_ms=180000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:29
+stderr: yalnız TRELLIS .scn kopyalarından "invalid UID ... using text path instead" uyarıları (apex_v10, monza_lmh, vortex_gt3, aurora_lmh × 2 webp) + çıkışta 4 ObjectDB/2 resource uyarısı.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ARAC_CONTRACT cars=5
+ARAC_PROFILE id=flyby_gtp mass=1000kg peak_hp=583.0 peak_nm=640 redline=8200 gears=6 drive=RWD front_share=0.00 final_drive=3.00 brakeF=1120 brakeR=580 mu=1.62/1.70 aero=1.80+2.30 drag=0.70 top_gears_kmh=[106, 141, 180, 223, 269, 322] com=(0.0, -0.16, 0.08) finite=true
+ARAC_VISUAL id=flyby_gtp visual=flyby_gtp legacy=true children=5 rigs=4 albedo_ok=true tex=(2048, 2048) body_lift=0.0300 root_static=0.5556
+ARAC_PROFILE id=apex_v10 mass=1245kg peak_hp=567.2 peak_nm=540 redline=8800 gears=6 drive=RWD front_share=0.00 final_drive=3.40 brakeF=2550 brakeR=1250 mu=1.64/1.72 aero=1.55+2.65 drag=0.98 top_gears_kmh=[89, 117, 149, 186, 224, 285] com=(0.0, -0.24, 0.176) finite=true
+ARAC_VISUAL id=apex_v10 visual=apex_v10 legacy=false children=5 rigs=4 albedo_ok=true tex=(2048, 2048) body_lift=-0.6472 root_static=0.6552
+ARAC_PROFILE id=monza_lmh mass=1030kg peak_hp=698.5 peak_nm=700 redline=9000 gears=7 drive=AWD front_share=0.42 final_drive=3.05 brakeF=2500 brakeR=1500 mu=1.72/1.76 aero=3.10+4.90 drag=0.70 top_gears_kmh=[85, 111, 144, 177, 211, 248, 335] com=(0.0, -0.2, 0.13) finite=true
+ARAC_VISUAL id=monza_lmh visual=monza_lmh legacy=false children=5 rigs=4 albedo_ok=true tex=(2048, 2048) body_lift=-0.6133 root_static=0.6213
+ARAC_PROFILE id=vortex_gt3 mass=1300kg peak_hp=619.6 peak_nm=730 redline=7400 gears=6 drive=RWD front_share=0.00 final_drive=3.30 brakeF=2550 brakeR=1200 mu=1.66/1.74 aero=1.65+2.85 drag=1.02 top_gears_kmh=[104, 133, 168, 208, 246, 282] com=(0.0, -0.24, 0.075) finite=true
+ARAC_VISUAL id=vortex_gt3 visual=vortex_gt3 legacy=false children=5 rigs=4 albedo_ok=true tex=(2048, 2048) body_lift=-0.6282 root_static=0.6362
+ARAC_PROFILE id=aurora_lmh mass=1040kg peak_hp=720.9 peak_nm=722 redline=8900 gears=7 drive=AWD front_share=0.45 final_drive=2.80 brakeF=2520 brakeR=1500 mu=1.70/1.74 aero=2.90+4.60 drag=0.70 top_gears_kmh=[92, 121, 157, 193, 230, 273, 359] com=(0.0, -0.2, 0.154) finite=true
+ARAC_VISUAL id=aurora_lmh visual=aurora_lmh legacy=false children=5 rigs=4 albedo_ok=true tex=(2048, 2048) body_lift=-0.6202 root_static=0.6282
+ARAC_CONTRACT_FALLBACK id=olmayan_arac -> flyby_gtp visual=flyby_gtp
+ARAC_BOOST torque_normal=24.68 Nm torque_boost_1.25=30.87 Nm ratio=1.251
+ARAC_SPLIT id=apex_v10 speed=8.0 km/h front_torque=0.0 Nm rear_torque=6251.9 Nm front_share_measured=0.000 expected=0.00
+ARAC_SPLIT id=monza_lmh speed=10.6 km/h front_torque=2690.5 Nm rear_torque=3715.4 Nm front_share_measured=0.420 expected=0.42
+ARAC_SPLIT id=vortex_gt3 speed=9.4 km/h front_torque=0.0 Nm rear_torque=6411.7 Nm front_share_measured=0.000 expected=0.00
+ARAC_SPLIT id=aurora_lmh speed=9.8 km/h front_torque=2276.6 Nm rear_torque=2782.5 Nm front_share_measured=0.450 expected=0.45
+ARAC_STEER apex speed=46.0 km/h steer_FL=20.0 deg steer_FR=16.0 deg steer_RL=0.0 deg spin_delta_FL=8.45 rad spin_delta_RL=9.88 rad rig_positions=(-0.933, -0.237, -1.257),(0.933, -0.223, -1.257),(-0.933, -0.224, 1.257),(0.933, -0.209, 1.257)
+ARAC_LIVE_SWITCH apex@46.0 -> monza_lmh: speed_after=0.80 km/h rpm=2119 gear=1 current=monza_lmh visual=monza_lmh children=5 rigs=4 finite=true rig_positions=(-0.864, -0.272, -1.301),(0.864, -0.26, -1.301),(-0.864, -0.257, 1.301),(0.864, -0.245, 1.301)
+ARAC_SWITCH_BACK gtp legacy=true children=5 rigs=4 body_lift=0.0300
+ARAC_ACCEL id=flyby_gtp 0_100=2.80s 0_200=7.39s top_speed=303.4_kmh@46.0s gears=[1, 2, 3, 4, 5, 6] max_rpm=7795@gear6 lateral_dev=0.16m contacts_at_rest=4/4 root_y=0.556 root_static_expected=0.556 bad=false
+ARAC_ACCEL id=apex_v10 0_100=3.22s 0_200=9.38s top_speed=278.9_kmh@46.0s gears=[1, 2, 3, 4, 5, 6] max_rpm=8675@gear6 lateral_dev=0.01m contacts_at_rest=4/4 root_y=0.653 root_static_expected=0.655 bad=false
+ARAC_ACCEL id=monza_lmh 0_100=2.59s 0_200=6.56s top_speed=323.2_kmh@44.0s gears=[1, 2, 3, 4, 5, 6, 7] max_rpm=8692@gear7 lateral_dev=0.26m contacts_at_rest=4/4 root_y=0.621 root_static_expected=0.621 bad=false
+ARAC_ACCEL id=vortex_gt3 0_100=2.95s 0_200=8.83s top_speed=279.0_kmh@40.0s gears=[1, 2, 3, 4, 5, 6] max_rpm=7396@gear6 lateral_dev=0.01m contacts_at_rest=4/4 root_y=0.637 root_static_expected=0.636 bad=false
+ARAC_ACCEL id=aurora_lmh 0_100=2.82s 0_200=6.66s top_speed=330.7_kmh@52.0s gears=[1, 2, 3, 4, 5, 6, 7] max_rpm=8585@gear1 lateral_dev=0.35m contacts_at_rest=4/4 root_y=0.623 root_static_expected=0.628 bad=false
+ARACLAR_PROBE PASS

@@ -1,0 +1,22 @@
+Komut: godot_run_headless(project_path=wt-qa, scene="tests/qa_probe.tscn", timeout_ms=180000)
+Sonuç: exit_code=0, timed_out=false | ölçüm: 2026-12-18 ~12:25-12:27 (import önbelleği yenilendikten sonraki koşum)
+Not: İlk koşum (import öncesi) exit 0 / QA_PROBE PASS vermişti ancak TRELLIS/legacy fallback ve yüzlerce "Failed loading resource" hatası içeriyordu; aşağıdaki çıktı import sonrası temiz koşumdur. stderr'de yalnız TRELLIS .scn kopyalarından gelen "invalid UID ... using text path instead" uyarıları ve çıkışta 25 ObjectDB/12 resource leak uyarısı vardır.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+QA_TRACK counts={ "asphalt@-4.0": 2894, "asphalt@-2.5": 2897, "asphalt@0.0": 2897, "asphalt@2.5": 2893, "asphalt@4.0": 2896, "none@-4.0": 3, "none@2.5": 4, "none@4.0": 1 }
+QA_TRACK escape_over_road_count=0
+QA_TRACK escape_over_road_first=[]
+QA_TRACK t1_center_bad=[] count=0
+QA_TRACK escape_own_rows_top=34/34
+QA_MASK car_collision_mask=5 boards_layer=4 collide=true
+QA_LINE placements=2898 lanes=[-2.0, 0.0, 2.0] step=3 bad_wheel_contacts=0 no_contact=0
+QA_LINE bad_first=[]
+QA_LINE nocontact_first=[]
+QA_LINE OK: full lap, all four tyres on asphalt/kerb in every sampled pose
+QA_LANDING frames_air=31 landed_frame=31 max_wheel_load_N=13290.0 max_spring_force_N=13290.0 static_avg_N=3053.0 peak_ratio=4.35
+QA_LANDING OK
+QA_PROBE PASS
+
+Karşılaştırma (baseline QA_PROBE_BASELINE.txt): placements 2898, bad_wheel_contacts 0, no_contact 0 (aynı); landing frames_air 35→31, max_wheel_load 11773→13290 N, static_avg 2453→3053 N, peak_ratio 4.8→4.35. QA_TRACK: baseline ile aynı sayılar. Sonuç: PASS.

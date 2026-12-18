@@ -1,5 +1,7 @@
 # Statik Denetim — Kalan Pist Bulguları + HUD / Dokunmatik / main.gd Taraması
 
+- **Tur 2 güncellemesi (2026-12-18, af98f3f):** A–D bulgularının tamamı entegre son sürümde **hâlâ geçerli**; sayılar baseline ile birebir aynı. Ayrıntı ve Tur 2 çıktısı için §7'ye bakın. (§1–§6 baseline `f81851c` kaydıdır; satır numaraları main birleşmeleriyle kaymış olabilir, bulgu ölçümleri `tests/track_audit.tscn` ile yeniden alınmıştır.)
+
 - Tarih: 2026-12-18 (Europe/Istanbul), QA Tur 3
 - Worktree: `default-workspace/wt-qa`, dal `gelistirme/qa`, baseline commit `edff1f9` (main `f81851c` + plan)
 - Ölçüm aracı: [`tests/track_audit.tscn`](../../tests/track_audit.tscn) (`tests/track_audit.gd`, salt-okunur; gerçek `scenes/main.tscn` yüklenir, üretim kodu değiştirilmez)
@@ -319,3 +321,20 @@ Aşağıdaki maddeler kod okuması + çalıştırılan test çıktılarıyla kan
 
 ### 6.10 `main.gd` — `tc_enabled`/`abs_enabled` yeni seansta korunuyor (TASARIM NOTU)
 - `_reset_session_state` (`main.gd:405-420`) TC/ABS durumlarını varsayılana döndürmüyor; oyuncu bir seansta kapatırsa sonraki seansta da kapalı başlar (car.gd `tc_enabled`/`abs_enabled` alanları). Bilinçli tercih olabilir; yeni modlar/reset akışı bunu varsayılan sanmasın diye not edildi.
+
+---
+
+## 7. Tur 2 yeniden denetimi — entegre sürüm `af98f3f` (2026-12-18 12:30 civarı)
+
+- Komut: `godot_run_headless(project_path=wt-qa, scene="tests/track_audit.tscn", timeout_ms=60000)` → **exit 0**.
+- Ham çıktı: [`docs/qa/raw_tur2/track_audit_stdout.txt`](raw_tur2/track_audit_stdout.txt). Test-only `tests/track_audit.gd` değiştirilmedi; üretim `track.gd` bu turda QA tarafından değiştirilmedi (main'den gelen görsel ajanı değişiklikleriyle geldi).
+- **Track:** Monza 5793 m, 2897 merkez çizgisi örneği, `track_length=5792.9` (baseline ile aynı).
+
+| Bulgu | Baseline (f81851c) | Tur 2 after (af98f3f) | Durum |
+| --- | --- | --- | --- |
+| **A — Ters sponsor/marshal tabelaları** | 12/12 sponsor `dot_face_tangent=+1.0`; 8/8 marshal `dot_forward=+1.0`; `Label3D.double_sided` varsayılanı `true` | **Değişmedi:** `labels_total=45`, `sponsor_boards=12`, `sponsor_facing_along_forward=12/12` (tümü `dot=1.0`); `marshal_huts=8`, tümü `dot_forward=1.0`; `label3d_default_double_sided=true`. Örnek: FLYBY (153.3, 4.2, −1244.4) yüz (0.71,0,−0.71) = tangent; MONZA (208.2,0.4,743.5) yüz (0,0,1) = tangent. | **Hâlâ geçerli (12/12 + 8/8)** |
+| **B — Çarpışmasız lastik duvarı görselleri** | 24 görsel, 12 collider (%50); 12 görselin kendi collider'ı yok; görsel aralık 2.114–4.079 m; collider aralık 4.24–8.159 m, r=0.44 m; en kötü offset 4.079 m @(−15.98,0.80,−842.37) | **Değişmedi:** `visuals=24 colliders=12 coverage_ratio=0.5`; `visual_spacing min=2.114 mean=2.986 max=4.079`; `collider_spacing min=4.24 max=8.159 radius=0.44 (diameter=0.88)`; `visuals_without_own_collider=12 (even=12, odd=12)`; `worst_offset=4.079 m at (-15.98, 0.8, -842.37)`; ilk görsel (−15.98,0.79,−838.29), son (4.58,0.9,−895.9). | **Hâlâ geçerli (24/12, %50 kapsama)** |
+| **C — İç bariyerlerin katlanması** | 9 katlanmış segment: sol 3 (917–919) + sağ 6 (387–388, 926–929); 62 cusp örneği; en dar merkez yarıçapı 12.73 m (idx 394) | **Değişmedi:** `folded_segments=3` (side −1, range 917..919, mid idx 918, pos (661.1,9.6,−1474.0), `seg_dot=−0.116`); `folded_segments=6` (side +1, 387..388 mid 387 pos (10.2,0.2,−771.0) `seg_dot=−0.122`; 926..929 mid 927 pos (667.3,9.6,−1490.6) `seg_dot=−0.018`); `wall_fold_totals folded_segments=9 cusp_indices=62`; `centerline_radius min=12.73 at idx=394 pos=(22.2,0.2,−777.6) indices_below_16.25=9 below_12=0`. | **Hâlâ geçerli (9 segment, 62 cusp, min r 12.73 m)** |
+| **D — `generate_normals()` eksik yüzeyler** | 9 lit mesh'te `has_normal_flag=false, normals=0`: RoadMesh, RunoffMesh, GravelTraps, RettifiloEscapeRoadMesh, EscapeOuterApronMesh, GreenRunoffIslandMesh, RoggiaEscapeApronMesh, PitLane, Paddock | **Değişmedi:** `RoadMesh` (17,382 vertex, normals=0), `RunoffMesh` (34,212, 0), `GravelTraps` (4,080, 0), `RettifiloEscapeRoadMesh` (528, 0), `EscapeOuterApronMesh` (528, 0), `GreenRunoffIslandMesh` (312, 0), `RoggiaEscapeApronMesh` (240, 0), `PitLane` (3,000, 0), `Paddock` (3,030, 0). Normal bayrağı olanlar: EdgeLines (34,764; yukarısı aşağı, unshaded), KerbsMesh (4,692), BarrierMesh (93,546), EscapeRoadLines (792), EscapeOuterBarrierMesh (954), EscapeIslandChevrons (72), T1T2KerbsMesh (246), T1T2SausageKerbsMesh (486), PitBox1/2/3 (60), StartLine (192), Terrain (34,764), vb. | **Hâlâ geçerli (9 mesh, normal verisi yok)** |
+
+**Tur 2 sonucu:** Görsel ajanının `track.gd` üzerindeki entegre değişiklikleri A–D bulgularından hiçbirini gidermemiştir; dört bulgu da sayılarıyla aynen durmaktadır. Öneri patch'leri §1–§4'teki gibidir. §6'daki HUD/touch/main küçük bulguları bu turda ayrıca yeniden ölçülmedi (kapsam: entegrasyon doğrulaması + performans); yeni modlar `modlar_probe` ile test edildiğinde ERS/AI/TA akışları PASS verdi, ancak `--autotest` zayıflığı (§6.1) hâlâ devam etmektedir: Tur 2 `autotest_wrapper` koşumu PASS vermesine rağmen araç t≈8.5'te x=13.1 m ile pist dışına çıkıp ~11.0 sn'de 0 km/h ile durmakta, tur tamamlanmamakta ve test yine de PASS demektedir (ham: `raw_tur2/autotest_wrapper_stdout.txt`).
