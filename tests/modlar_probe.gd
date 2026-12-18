@@ -796,6 +796,17 @@ func _test_time_attack_main_flow() -> void:
 	_check(m.time_attack.ghost_available and m._ghost.get_sample_count() == m.time_attack.ghost_samples.size() and m._ghost.has_ghost(), "TEKRAR DENE: hayalet diskten yuklendi (%d ornek)" % m._ghost.get_sample_count())
 	_check(not m.time_attack.delta_available or is_equal_approx(float(m.time_attack.delta), 0.0), "TEKRAR DENE: delta sifir")
 	_check(is_equal_approx(float(m.ers.energy), 60.0) and not m._ghost.visible, "TEKRAR DENE: ERS %60, hayalet gizli")
+	# Pause menu restart during a Time Attack run restarts the same car/session.
+	if settings and "selected_car_id" in settings:
+		settings.selected_car_id = "modlar_window_test"
+	m._restart()
+	if settings and "selected_car_id" in settings:
+		settings.selected_car_id = old_car
+		if settings.has_method("save_settings"):
+			settings.save_settings()
+	_check(m.game_mode == "time_attack" and m._phase == 2 and is_instance_valid(m.time_attack), "pause _restart TA: yeni zaman saldirisi COUNTDOWN")
+	_check(m.time_attack.car_id == "modlar_window_test" and is_equal_approx(m.time_attack.best_lap_time, 98.2) and m.time_attack.ghost_available, "pause _restart TA: PB 98.2 ve hayalet korunur")
+	_check(is_equal_approx(float(m.ers.energy), 60.0), "pause _restart TA: ERS %60")
 
 	# --- Menu from overlay ---
 	m._results.menu_requested.emit()

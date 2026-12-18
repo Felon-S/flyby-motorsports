@@ -27,6 +27,8 @@ const BOOST_BY_CAR := {
 	"flyby_gtp": 1.28,
 	"apex_v10": 1.24,
 	"monza_lmh": 1.30,
+	"vortex_gt3": 1.26,
+	"aurora_lmh": 1.29,
 }
 const DEFAULT_BOOST := 1.28
 
