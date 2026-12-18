@@ -146,8 +146,8 @@ func _test_contract() -> void:
 		if unlocked and not has_profile:
 			_fail("catalogue car %s unlocked but has no profile" % cid)
 			continue
-		if not has_profile:
-			print("ARAC_CONTRACT %s locked/YAKINDA (no profile needed)" % cid)
+		if not unlocked:
+			print("ARAC_CONTRACT %s kilitli/YAKINDA (atlandı)" % cid)
 			continue
 		var p: Dictionary = ProfilesScript.physics(cid)
 		_car.apply_car_config(cid)

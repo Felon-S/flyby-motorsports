@@ -1,0 +1,141 @@
+{
+  "id": "aurora_lmh",
+  "source_glb": "trellis2_aurora_lmh.glb",
+  "pipeline": "tools/trellis/process_vehicle.py (Blender 4.5.17 headless)",
+  "coordinate_system": {
+    "up": "+Y",
+    "forward": "-Z",
+    "right": "+X",
+    "units": "metres",
+    "ground_y": 0.0
+  },
+  "model": {
+    "length_m": 4.65,
+    "width_m": 1.8873,
+    "height_m": 1.1683,
+    "raw_length": 0.99537,
+    "scale": 4.67163
+  },
+  "source_triangles": 288848,
+  "source_vertices": 203030,
+  "final_triangles": {
+    "Body": 59999,
+    "Wheel0": 4000,
+    "Wheel1": 4000,
+    "Wheel2": 4000,
+    "Wheel3": 3999
+  },
+  "final_total_triangles": 75998,
+  "budget": {
+    "body_tris": 60000,
+    "wheel_tris": 4000
+  },
+  "wheels": [
+    {
+      "index": 0,
+      "name": "Wheel0",
+      "axle": "front",
+      "side": "L",
+      "hub_gltf": [
+        -0.774,
+        0.399,
+        -1.226
+      ],
+      "hub_blender": [
+        -0.774,
+        1.226,
+        0.399
+      ],
+      "radius_m": 0.4141,
+      "vertical_radius_m": 0.399,
+      "longitudinal_radius_m": 0.4135,
+      "cut_radius_m": 0.416,
+      "width_m": 0.3144,
+      "triangles": 4000
+    },
+    {
+      "index": 1,
+      "name": "Wheel1",
+      "axle": "front",
+      "side": "R",
+      "hub_gltf": [
+        0.774,
+        0.399,
+        -1.226
+      ],
+      "hub_blender": [
+        0.774,
+        1.226,
+        0.399
+      ],
+      "radius_m": 0.4143,
+      "vertical_radius_m": 0.399,
+      "longitudinal_radius_m": 0.4143,
+      "cut_radius_m": 0.416,
+      "width_m": 0.3062,
+      "triangles": 4000
+    },
+    {
+      "index": 2,
+      "name": "Wheel2",
+      "axle": "rear",
+      "side": "L",
+      "hub_gltf": [
+        -0.774,
+        0.4,
+        1.349
+      ],
+      "hub_blender": [
+        -0.774,
+        -1.349,
+        0.4
+      ],
+      "radius_m": 0.4148,
+      "vertical_radius_m": 0.3896,
+      "longitudinal_radius_m": 0.414,
+      "cut_radius_m": 0.417,
+      "width_m": 0.3099,
+      "triangles": 4000
+    },
+    {
+      "index": 3,
+      "name": "Wheel3",
+      "axle": "rear",
+      "side": "R",
+      "hub_gltf": [
+        0.774,
+        0.4,
+        1.349
+      ],
+      "hub_blender": [
+        0.774,
+        -1.349,
+        0.4
+      ],
+      "radius_m": 0.415,
+      "vertical_radius_m": 0.3894,
+      "longitudinal_radius_m": 0.4149,
+      "cut_radius_m": 0.417,
+      "width_m": 0.3157,
+      "triangles": 3999
+    }
+  ],
+  "export": {
+    "texture_format": "AUTO",
+    "image_quality": 88,
+    "glb_bytes": 3806856
+  },
+  "timing_s": {
+    "total": 3.33
+  },
+  "chassis": {
+    "wheelbase_m": 2.575,
+    "track_width_m": 1.548,
+    "front_radius_m": 0.399,
+    "rear_radius_m": 0.3895,
+    "front_mesh_radius_m": 0.4142,
+    "rear_mesh_radius_m": 0.4149,
+    "front_hub_height_m": 0.399,
+    "rear_hub_height_m": 0.4
+  }
+}

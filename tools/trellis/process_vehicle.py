@@ -55,6 +55,8 @@ def parse_args():
     ap.add_argument("--wheel-tris", type=int, default=4000)
     ap.add_argument("--wheel-mode", default="auto", choices=["auto", "none"])
     ap.add_argument("--wheel-spec", default="")
+    ap.add_argument("--raw-front", default="+Z", choices=["+Z", "-Z"],
+                    help="which glTF axis the raw TRELLIS mesh faces. +Z (default, like APEX/Vortex/Aurora) is yawed 180 deg; -Z (e.g. FLYBY LMH v2) is already in game orientation and is used as-is")
     ap.add_argument("--min-wheel-radius", type=float, default=0.32)
     ap.add_argument("--max-wheel-radius", type=float, default=0.56)
     ap.add_argument("--cut-radius-scale", type=float, default=1.062,
@@ -115,10 +117,14 @@ def main():
     material = me0.materials[0] if len(me0.materials) else None
     log("raw verts", nv0, "tris", npolys, "material", material.name if material else None)
 
-    # --- 1) orientation: raw front = +Z glTF. In Blender world that is -Y. ---
-    # We want front = +Y Blender (= -Z glTF). Rotate 180 deg about Z: (x, y) -> (-x, -y).
-    co[:, 0] *= -1.0
-    co[:, 1] *= -1.0
+    # --- 1) orientation ---
+    # Default raw front = +Z glTF, which is -Y in Blender world. We want front = +Y
+    # Blender (= -Z glTF), so rotate 180 deg about Z: (x, y) -> (-x, -y).
+    # Some TRELLIS outputs (e.g. FLYBY LMH v2) are already facing -Z glTF (= +Y Blender):
+    # --raw-front -Z keeps them as-is.
+    if args.raw_front == "+Z":
+        co[:, 0] *= -1.0
+        co[:, 1] *= -1.0
     # --- 2) real-world scale, centring, ground at z=0 ---
     mn = co.min(axis=0)
     mx = co.max(axis=0)
@@ -139,7 +145,7 @@ def main():
     wheels = []  # each: dict(index,name,hub:[x,y,z],radius,cut_radius,cut_x_inner,width,side,axle)
     if args.wheel_mode == "auto":
         if args.wheel_spec:
-            spec = json.load(open(args.wheel_spec, encoding="utf-8"))
+            spec = json.load(open(args.wheel_spec, encoding="utf-8-sig"))
             wheels = spec["wheels"]
             log("loaded wheel spec", args.wheel_spec)
         else:
@@ -345,9 +351,13 @@ def main():
                 vloc = vloc.reshape(-1, 3)
                 rr = np.sqrt(vloc[:, 1] ** 2 + vloc[:, 2] ** 2)
                 w["mesh_radius"] = float(np.percentile(rr, 99.9))
+                # Vertical / longitudinal radii from the actual extracted mesh:
+                # the vertical radius is what puts the tyre on the road (physics radius).
+                w["vert_radius"] = float(-vloc[:, 2].min())
+                w["long_radius"] = float(max(vloc[:, 1].max(), -vloc[:, 1].min()))
                 w["mesh_x_min"] = float(vloc[:, 0].min())
                 w["mesh_x_max"] = float(vloc[:, 0].max())
-                log("wheel mesh", w["name"], "verts", len(vloc), "max_r", round(float(rr.max()), 4), "p99.9", round(w["mesh_radius"], 4), "x range", round(w["mesh_x_min"], 4), round(w["mesh_x_max"], 4))
+                log("wheel mesh", w["name"], "verts", len(vloc), "max_r", round(float(rr.max()), 4), "p99.9", round(w["mesh_radius"], 4), "vert_r", round(w["vert_radius"], 4), "long_r", round(w["long_radius"], 4), "x range", round(w["mesh_x_min"], 4), round(w["mesh_x_max"], 4))
             decimate(ob, args.wheel_tris)
             tri_report[w["name"]] = len(ob.data.polygons)
 
@@ -417,8 +427,10 @@ def main():
         meta["chassis"] = {
             "wheelbase_m": round(float(abs(np.mean(wb[:2]) - np.mean(wb[2:]))), 4),
             "track_width_m": round(float(np.mean([w["hub"][0] for w in wheels if w["side"] == "R"]) - np.mean([w["hub"][0] for w in wheels if w["side"] == "L"])), 4),
-            "front_radius_m": round(float(np.mean([w["mesh_radius"] for w in wf])), 4),
-            "rear_radius_m": round(float(np.mean([w["mesh_radius"] for w in wr])), 4),
+            "front_radius_m": round(float(np.mean([w.get("vert_radius", w["mesh_radius"]) for w in wf])), 4),
+            "rear_radius_m": round(float(np.mean([w.get("vert_radius", w["mesh_radius"]) for w in wr])), 4),
+            "front_mesh_radius_m": round(float(np.mean([w.get("mesh_radius", w["radius"]) for w in wf])), 4),
+            "rear_mesh_radius_m": round(float(np.mean([w.get("mesh_radius", w["radius"]) for w in wr])), 4),
             "front_hub_height_m": round(float(np.mean([w["hub"][2] for w in wf])), 4),
             "rear_hub_height_m": round(float(np.mean([w["hub"][2] for w in wr])), 4),
         }
@@ -428,6 +440,8 @@ def main():
                 "hub_gltf": rnd([w["hub"][0], w["hub"][2], -w["hub"][1]]),  # Blender -> glTF (x, z, -y)
                 "hub_blender": rnd(w["hub"]),
                 "radius_m": round(float(w["mesh_radius"] if "mesh_radius" in w else w["radius"]), 4),
+                "vertical_radius_m": round(float(w.get("vert_radius", w["radius"])), 4),
+                "longitudinal_radius_m": round(float(w.get("long_radius", w["radius"])), 4),
                 "cut_radius_m": round(float(w["cut_radius"]), 4),
                 "width_m": round(float(w["mesh_x_max"] - w["mesh_x_min"]) if "mesh_x_max" in w else float(w["width"]), 4),
                 "triangles": tri_report.get(w["name"], 0),
