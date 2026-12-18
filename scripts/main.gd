@@ -60,6 +60,11 @@ var ers = null
 var race_position := 5
 var race_gap_ahead := -1.0
 var race_gap_behind := -1.0
+## Persistent driver profile autoload (statistics + achievements). Optional:
+## every call is guarded so tests and headless runs never depend on it.
+var profile: Node = null
+var _profile_top_speed := 0.0
+var _profile_ers_recorded := false
 
 # Pit state consumed by the HUD.
 var in_pit_lane := false
@@ -123,6 +128,7 @@ func _ready() -> void:
 	_ensure_ers_input()
 	_build_environment()
 	_load_records()
+	profile = get_node_or_null("/root/DriverProfile")
 
 	var cs_script := load("res://scripts/ui/car_select_menu.gd")
 	if cs_script:
@@ -289,6 +295,8 @@ func _enter_menu() -> void:
 		ers.reset_for_menu()
 	_apply_ers_to_car()
 	_sync_touch_ers()
+	if profile != null:
+		profile.finish_drive()
 	var settings := get_node_or_null("/root/Settings")
 	if settings and "selected_car_id" in settings:
 		_apply_car_config(String(settings.selected_car_id))
@@ -542,6 +550,9 @@ func _start_session(mode: String = "practice") -> void:
 	_ta_sector_mark = 0
 	_touch_ers_on = false
 	_ers_was_active = false
+	_profile_ers_recorded = false
+	_profile_top_speed = 0.0
+	_profile_start_drive()
 	if ers != null:
 		ers.reset_for_session(get_current_car_id())
 	_apply_ers_to_car()
@@ -587,6 +598,7 @@ func _begin_race() -> void:
 	_track.set_start_lights(5, true)
 	_start_light_count = 5
 	_ers_was_active = false
+	_profile_top_speed = 0.0
 	if game_mode == "race" and is_instance_valid(race_session):
 		race_session.begin()
 		_update_race_live_state()
@@ -742,6 +754,9 @@ func _process(delta: float) -> void:
 		return
 
 	current_lap_time += delta
+	if _profile_available() and race_active:
+		_profile_top_speed = maxf(_profile_top_speed, _car.speed_kmh)
+		profile.tick(delta, _car.speed_kmh, maxf(_car.speed_ms, 0.0) * delta)
 	if go_flash > 0.0:
 		go_flash = maxf(go_flash - delta, 0.0)
 		if go_flash <= 0.0:
@@ -836,6 +851,7 @@ func _complete_lap() -> void:
 	if game_mode == "time_attack" and is_instance_valid(time_attack):
 		var samples: Array = time_attack.take_lap_samples()
 		var res: Dictionary = time_attack.complete_lap(lap_time, samples, valid)
+		_profile_record_lap(lap_time, bool(res.get("valid", false)))
 		_ta_sector_mark = 0
 		_sync_ghost_from_time_attack()
 		if bool(res.get("valid", false)):
@@ -863,6 +879,7 @@ func _complete_lap() -> void:
 		if bool(res.get("finished", false)):
 			_finish_time_attack(res)
 		return
+	_profile_record_lap(lap_time, valid)
 	if valid:
 		if best_lap_time < 0.0 or lap_time < best_lap_time:
 			best_lap_time = lap_time
@@ -1011,6 +1028,10 @@ func _finish_race() -> void:
 	if is_instance_valid(_results):
 		_results.show_race(rows, meta)
 	message_timer = 0.0
+	if _profile_available():
+		var total_cars := rows.size() if not rows.is_empty() else 5
+		profile.record_race_finish(int(meta.get("player_position", 0)), total_cars)
+		profile.finish_drive()
 
 
 func _finish_time_attack(res: Dictionary) -> void:
@@ -1034,6 +1055,8 @@ func _finish_time_attack(res: Dictionary) -> void:
 	if is_instance_valid(_results):
 		_results.show_time_attack(data)
 	message_timer = 0.0
+	if _profile_available():
+		profile.finish_drive()
 
 
 func _on_ers_toggled(on: bool) -> void:
@@ -1074,6 +1097,9 @@ func _update_ers(delta: float) -> void:
 	_apply_ers_to_car()
 	var is_active := bool(ers.active)
 	if is_active and not _ers_was_active:
+		if _profile_available() and not _profile_ers_recorded:
+			_profile_ers_recorded = true
+			profile.record_ers_use()
 		var audio_director := get_node_or_null("/root/AudioDirector")
 		if audio_director != null and audio_director.has_method("play_sfx"):
 			audio_director.call("play_sfx", "boost")
@@ -1189,6 +1215,8 @@ func _update_pit(delta: float) -> void:
 					_car.set_tire_compound(selected_pit_compound)
 				_car.service_pit()
 				pit_stops += 1
+				if _profile_available():
+					profile.record_pit_stop()
 				_pit_serviced_box = pit_box_index
 				pit_service_active = false
 				pit_awaiting_choice = false
@@ -1273,6 +1301,39 @@ func _respawn(reason: String) -> void:
 func _flash_message(text: String, duration: float) -> void:
 	message_text = text
 	message_timer = duration
+
+
+# ---------------------------------------------------------------------------
+# Driver profile bridge (optional autoload; never used by headless tests)
+# ---------------------------------------------------------------------------
+func _profile_available() -> bool:
+	return profile != null and not _autotest and not _shot_mode and DisplayServer.get_name() != "headless"
+
+
+func _profile_conditions() -> Dictionary:
+	var tod := "day"
+	var wx := "dry"
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		if "time_of_day" in settings:
+			tod = String(settings.time_of_day)
+		if "weather" in settings:
+			wx = String(settings.weather)
+	return {"time_of_day": tod, "weather": wx}
+
+
+func _profile_start_drive() -> void:
+	if not _profile_available():
+		return
+	var cond := _profile_conditions()
+	profile.start_drive(get_current_car_id(), String(cond["time_of_day"]), String(cond["weather"]))
+
+
+func _profile_record_lap(lap_time: float, valid: bool) -> void:
+	if not _profile_available():
+		return
+	var cond := _profile_conditions()
+	profile.record_lap(get_current_car_id(), lap_time, valid, String(cond["time_of_day"]), String(cond["weather"]), _profile_top_speed)
 
 
 # ---------------------------------------------------------------------------
