@@ -97,6 +97,9 @@ var _touch_ers_on := false
 var _ers_was_active := false
 var _ta_timing_started := false
 var _ta_sector_mark := 0
+## Race grid starts behind the start/finish line. The first crossing only opens
+## lap 1; it must never be counted as a completed (and invalid) lap.
+var _race_grid_crossed := false
 
 # Test mode state.
 var _autotest := false
@@ -592,6 +595,7 @@ func _reset_session_state() -> void:
 	_wrong_way_time = 0.0
 	_off_track_time = 0.0
 	_flip_time = 0.0
+	_race_grid_crossed = false
 
 
 func _countdown() -> void:
@@ -616,6 +620,7 @@ func _begin_race() -> void:
 	_start_light_count = 5
 	_ers_was_active = false
 	_profile_top_speed = 0.0
+	_race_grid_crossed = false
 	if game_mode == "race" and is_instance_valid(race_session):
 		race_session.begin()
 		_update_race_live_state()
@@ -830,7 +835,11 @@ func _update_track_progress() -> void:
 	if prev >= n - 8 and idx <= 8:
 		var completed := _left_start_area
 		_left_start_area = false
-		if completed:
+		if game_mode == "race" and not _race_grid_crossed:
+			# Grid rollout: lights went green behind the line, this is the
+			# start of lap 1, not the end of a lap.
+			_race_grid_crossed = true
+		elif completed:
 			_complete_lap()
 		elif game_mode == "time_attack" and not _ta_timing_started and is_instance_valid(time_attack):
 			# The grid roller distance is not part of the timed lap: the clock
