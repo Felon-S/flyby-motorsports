@@ -65,6 +65,11 @@ var race_gap_behind := -1.0
 var profile: Node = null
 var _profile_top_speed := 0.0
 var _profile_ers_recorded := false
+## AudioDirector autoload (optional in tests/headless).
+var audio_director: Node = null
+var _audio_wind_accum := 0.0
+var _audio_wind_level := 0.0
+var _audio_weather := ""
 
 # Pit state consumed by the HUD.
 var in_pit_lane := false
@@ -129,6 +134,7 @@ func _ready() -> void:
 	_build_environment()
 	_load_records()
 	profile = get_node_or_null("/root/DriverProfile")
+	audio_director = get_node_or_null("/root/AudioDirector")
 
 	var cs_script := load("res://scripts/ui/car_select_menu.gd")
 	if cs_script:
@@ -190,6 +196,9 @@ func _ready() -> void:
 
 	if settings:
 		settings.apply_quality()
+		if not settings.changed.is_connected(_on_settings_changed_audio):
+			settings.changed.connect(_on_settings_changed_audio)
+	_on_settings_changed_audio()
 
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
@@ -290,6 +299,7 @@ func _enter_menu() -> void:
 	lap_invalid = false
 	_close_results()
 	_clear_race_actors()
+	_audio_set_mode("menu")
 	_touch_ers_on = false
 	if ers != null:
 		ers.reset_for_menu()
@@ -338,6 +348,7 @@ func _enter_car_select() -> void:
 	race_active = false
 	_close_results()
 	_clear_race_actors()
+	_audio_set_mode("menu")
 	_touch_ers_on = false
 	if ers != null:
 		ers.reset_for_menu()
@@ -378,6 +389,8 @@ func _apply_car_config(car_id: String) -> void:
 		return
 	if is_instance_valid(_car) and _car.has_method("apply_car_config"):
 		_car.apply_car_config(car_id)
+	if is_instance_valid(_audio) and _audio.has_method("set_car_profile"):
+		_audio.call("set_car_profile", car_id)
 
 
 func get_current_car_id() -> String:
@@ -512,6 +525,9 @@ func _start_session(mode: String = "practice") -> void:
 	_close_results()
 	_clear_race_actors()
 	game_mode = mode
+	_audio_set_mode(mode)
+	_audio_wind_level = 0.0
+	_audio_wind_accum = 0.0
 	_menu.hide_menu()
 	if is_instance_valid(_car_select):
 		if _car_select.has_method("hide_selector"):
@@ -596,6 +612,7 @@ func _begin_race() -> void:
 	_left_start_area = false
 	_car.controls_locked = false
 	_track.set_start_lights(5, true)
+	_audio_play("countdown_go")
 	_start_light_count = 5
 	_ers_was_active = false
 	_profile_top_speed = 0.0
@@ -737,6 +754,7 @@ func _process(delta: float) -> void:
 		_process_shot(delta)
 
 	_sync_touch_ers()
+	_update_audio_wind(delta)
 	if get_tree().paused:
 		return
 
@@ -781,6 +799,8 @@ func _update_start_lights() -> void:
 		return
 	_start_light_count = reds
 	_track.set_start_lights(reds, false)
+	if reds > 0:
+		_audio_play("countdown_beep")
 
 
 # ---------------------------------------------------------------------------
@@ -865,14 +885,17 @@ func _complete_lap() -> void:
 					_car_select.set_best_lap(best_lap_time)
 			if bool(res.get("new_best", false)) or improved_global:
 				record_flash = 2.7
+				_audio_play("new_record")
 				if bool(res.get("new_best", false)) and not improved_global:
 					_flash_message("YENİ KİŞİSEL EN İYİ", 2.6)
 				else:
 					_flash_message("YENİ TUR REKORU", 2.8)
 			else:
 				_flash_message("TUR TAMAMLANDI", 2.0)
+				_audio_play("lap_complete")
 		else:
 			_flash_message("TUR GEÇERSİZ - SÜRE KAYDEDİLMEDİ", 2.6)
+			_audio_play("penalty")
 		lap_invalid = false
 		_wrong_way_time = 0.0
 		_off_track_time = 0.0
@@ -889,13 +912,16 @@ func _complete_lap() -> void:
 			if is_instance_valid(_car_select) and _car_select.has_method("set_best_lap"):
 				_car_select.set_best_lap(best_lap_time)
 			_flash_message("YENİ TUR REKORU", 2.8)
+			_audio_play("new_record")
 		else:
 			if game_mode == "race":
 				_flash_message("TUR %d TAMAMLANDI" % maxi(current_lap - 1, 1), 1.8)
 			else:
 				_flash_message("TUR TAMAMLANDI", 2.0)
+			_audio_play("lap_complete")
 	else:
 		_flash_message("TUR GEÇERSİZ - SÜRE KAYDEDİLMEDİ", 2.6)
+		_audio_play("penalty")
 	lap_invalid = false
 	_wrong_way_time = 0.0
 	_off_track_time = 0.0
@@ -1006,6 +1032,10 @@ func _enter_results_state() -> void:
 	if ers != null:
 		ers.stop_deploy()
 	_apply_ers_to_car()
+	if audio_director != null and audio_director.has_method("set_boost_active"):
+		audio_director.call("set_boost_active", false)
+	if _audio.has_method("set_boost_active"):
+		_audio.call("set_boost_active", false)
 	if is_instance_valid(_touch):
 		if _touch.has_method("reset_inputs"):
 			_touch.reset_inputs()
@@ -1027,6 +1057,7 @@ func _finish_race() -> void:
 		meta["player_position"] = int(race_session.player_finish_position)
 	if is_instance_valid(_results):
 		_results.show_race(rows, meta)
+	_audio_set_mode("results", "race")
 	message_timer = 0.0
 	if _profile_available():
 		var total_cars := rows.size() if not rows.is_empty() else 5
@@ -1054,6 +1085,7 @@ func _finish_time_attack(res: Dictionary) -> void:
 		data["total_laps"] = time_attack.total_laps
 	if is_instance_valid(_results):
 		_results.show_time_attack(data)
+	_audio_set_mode("results", "time_attack")
 	message_timer = 0.0
 	if _profile_available():
 		profile.finish_drive()
@@ -1100,14 +1132,16 @@ func _update_ers(delta: float) -> void:
 		if _profile_available() and not _profile_ers_recorded:
 			_profile_ers_recorded = true
 			profile.record_ers_use()
-		var audio_director := get_node_or_null("/root/AudioDirector")
-		if audio_director != null and audio_director.has_method("play_sfx"):
-			audio_director.call("play_sfx", "boost")
-		if _audio.has_method("set_boost"):
-			_audio.call("set_boost", true)
+		_audio_play("boost_start")
+		if audio_director != null and audio_director.has_method("set_boost_active"):
+			audio_director.call("set_boost_active", true)
+		if _audio.has_method("set_boost_active"):
+			_audio.call("set_boost_active", true)
 	elif not is_active and _ers_was_active:
-		if _audio.has_method("set_boost"):
-			_audio.call("set_boost", false)
+		if audio_director != null and audio_director.has_method("set_boost_active"):
+			audio_director.call("set_boost_active", false)
+		if _audio.has_method("set_boost_active"):
+			_audio.call("set_boost_active", false)
 	_ers_was_active = is_active
 	if not driving:
 		_touch_ers_on = false
@@ -1334,6 +1368,47 @@ func _profile_record_lap(lap_time: float, valid: bool) -> void:
 		return
 	var cond := _profile_conditions()
 	profile.record_lap(get_current_car_id(), lap_time, valid, String(cond["time_of_day"]), String(cond["weather"]), _profile_top_speed)
+
+
+# ---------------------------------------------------------------------------
+# Audio bridge (AudioDirector autoload; all calls are optional/null-safe)
+# ---------------------------------------------------------------------------
+func _audio_set_mode(mode: String, return_to: String = "") -> void:
+	if audio_director != null and audio_director.has_method("set_mode"):
+		audio_director.call("set_mode", mode, return_to)
+
+
+func _audio_play(sfx_name: String, volume_db: float = 0.0) -> void:
+	if audio_director != null and audio_director.has_method("play_sfx"):
+		audio_director.call("play_sfx", sfx_name, volume_db)
+
+
+func _on_settings_changed_audio() -> void:
+	if audio_director == null or not audio_director.has_method("set_weather"):
+		return
+	var settings := get_node_or_null("/root/Settings")
+	if settings == null or not ("weather" in settings):
+		return
+	var w := String(settings.weather)
+	if w != _audio_weather:
+		_audio_weather = w
+		audio_director.call("set_weather", w)
+
+
+func _update_audio_wind(delta: float) -> void:
+	if audio_director == null or _autotest or _shot_mode:
+		return
+	_audio_wind_accum += delta
+	if _audio_wind_accum < 0.25:
+		return
+	_audio_wind_accum = 0.0
+	var target := 0.0
+	if race_active and _phase == Phase.RACE and not get_tree().paused:
+		target = clampf((_car.speed_kmh - 90.0) / 230.0, 0.0, 1.0)
+	if absf(target - _audio_wind_level) >= 0.05 or (target <= 0.001 and _audio_wind_level > 0.001):
+		_audio_wind_level = target
+		if audio_director.has_method("set_wind_active"):
+			audio_director.call("set_wind_active", target > 0.01, maxf(target, 0.05))
 
 
 # ---------------------------------------------------------------------------
