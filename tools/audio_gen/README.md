@@ -72,5 +72,6 @@ python tools/audio_gen/ses_client.py eval "return AudioDirector.play_sfx('ui_cli
 | `plot_analysis.py` | Dalga formu + RMS seyri + spektrogram grafikleri (`docs/screenshots/ses_analiz/`) |
 | `patch_imports.py` | Godot `.import` dosyalarına döngü/PCM parametrelerini yazar |
 | `audio_smoke.gd` / `.tscn` | 97 kontrollük headless entegrasyon testi |
-| `ses_client.py` | 127.0.0.1:9105 üzerinden çalışan örneğe doğrudan eval istemcisi |
+| `ses_client.py` | 127.0.0.1:9105 (veya `SES_PORT` ortam değişkeni) üzerinden çalışan örneğe doğrudan eval istemcisi |
+| `ses_probe.py` / `real_window_probe.json` | 9105–9120 portlarını tarayıp kendi `wt-ses` penceresini bulur, gerçek pencere ses doğrulamasını çalıştırır ve ham JSON sonucunu yazar |
 | `audio_metrics.json` / `audio_metrics.md` | Üretilen ölçüm çıktıları (raporla aynı kaynak) |
