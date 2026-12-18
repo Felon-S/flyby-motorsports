@@ -1,0 +1,55 @@
+=== PERF invocation 2026-12-18T05:52:01 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600, 900] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=0 moment=menu (already 0/9)
+PERF track_only build_ms=629.1 samples=2897 length=5792.9
+PERF build q=0 scene_load_ms=213.6 instantiate_add_child_ms=637.9 first_frame_ms=551.7 phase=0
+PERF_RESULT q=0 moment=menu duration=3.02s frames=181 fps_min=58.02 fps_avg=60.00 fps_p95=60.67 fps_p5=59.34 p95_frametime_ms=16.852 monitor_fps_avg=60.00 draws_avg=371.4 draws_max=404 objects_avg=773.4 primitives_avg=579231 mem_static_avg_mb=95.62 obj_count=3642 node_count=1013.0 phys_ms_avg=0.528 phys_ms_p95=0.618 proc_ms_avg=16.238 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (1/9) complete=false
+=== PERF invocation 2026-12-18T05:53:26 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=0 moment=race_straight (already 1/9)
+PERF build q=0 scene_load_ms=166.9 instantiate_add_child_ms=667.3 first_frame_ms=103.4 phase=0
+PERF_RESULT q=0 moment=race_straight duration=3.01s frames=180 fps_min=41.60 fps_avg=59.85 fps_p95=61.19 fps_p5=58.56 p95_frametime_ms=17.073 monitor_fps_avg=58.70 draws_avg=437.9 draws_max=460 objects_avg=1018.1 primitives_avg=474657 mem_static_avg_mb=99.86 obj_count=3822 node_count=1013.0 phys_ms_avg=0.712 phys_ms_p95=1.289 proc_ms_avg=16.868 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=110.9
+PERF saved (2/9) complete=false
+=== PERF invocation 2026-12-18T05:53:58 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=0 moment=race_corner_parabolica (already 2/9)
+PERF build q=0 scene_load_ms=165.5 instantiate_add_child_ms=651.3 first_frame_ms=84.5 phase=0
+PERF_RESULT q=0 moment=race_corner_parabolica duration=3.02s frames=181 fps_min=53.78 fps_avg=60.00 fps_p95=60.50 fps_p5=59.48 p95_frametime_ms=16.813 monitor_fps_avg=59.25 draws_avg=173.0 draws_max=173 objects_avg=752.0 primitives_avg=445451 mem_static_avg_mb=99.63 obj_count=3765 node_count=1013.0 phys_ms_avg=1.081 phys_ms_p95=1.820 proc_ms_avg=16.249 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (3/9) complete=false
+=== PERF invocation 2026-12-18T05:54:26 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=1 moment=menu (already 3/9)
+PERF build q=1 scene_load_ms=171.1 instantiate_add_child_ms=675.0 first_frame_ms=88.2 phase=0
+PERF_RESULT q=1 moment=menu duration=3.02s frames=181 fps_min=58.17 fps_avg=60.00 fps_p95=60.81 fps_p5=59.33 p95_frametime_ms=16.855 monitor_fps_avg=60.00 draws_avg=376.6 draws_max=409 objects_avg=778.6 primitives_avg=616967 mem_static_avg_mb=95.70 obj_count=3649 node_count=1018.0 phys_ms_avg=0.605 phys_ms_p95=0.640 proc_ms_avg=16.364 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (4/9) complete=false
+=== PERF invocation 2026-12-18T05:54:52 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=1 moment=race_straight (already 4/9)
+PERF build q=1 scene_load_ms=166.2 instantiate_add_child_ms=668.2 first_frame_ms=93.2 phase=0
+PERF_RESULT q=1 moment=race_straight duration=3.02s frames=181 fps_min=57.91 fps_avg=60.01 fps_p95=61.06 fps_p5=59.00 p95_frametime_ms=16.949 monitor_fps_avg=59.29 draws_avg=442.8 draws_max=461 objects_avg=1023.0 primitives_avg=511993 mem_static_avg_mb=99.95 obj_count=3829 node_count=1018.0 phys_ms_avg=0.711 phys_ms_p95=0.812 proc_ms_avg=16.160 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=110.8
+PERF saved (5/9) complete=false
+=== PERF invocation 2026-12-18T05:55:23 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=1 moment=race_corner_parabolica (already 5/9)
+PERF build q=1 scene_load_ms=174.3 instantiate_add_child_ms=685.8 first_frame_ms=81.4 phase=0
+PERF_RESULT q=1 moment=race_corner_parabolica duration=3.02s frames=181 fps_min=58.76 fps_avg=60.00 fps_p95=60.49 fps_p5=59.50 p95_frametime_ms=16.806 monitor_fps_avg=59.28 draws_avg=173.0 draws_max=173 objects_avg=752.0 primitives_avg=445451 mem_static_avg_mb=99.71 obj_count=3772 node_count=1018.0 phys_ms_avg=0.492 phys_ms_p95=0.549 proc_ms_avg=16.101 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (6/9) complete=false
+=== PERF invocation 2026-12-18T05:55:50 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=2 moment=menu (already 6/9)
+PERF build q=2 scene_load_ms=298.8 instantiate_add_child_ms=1341.2 first_frame_ms=133.1 phase=0
+PERF_RESULT q=2 moment=menu duration=3.02s frames=181 fps_min=56.89 fps_avg=60.00 fps_p95=61.39 fps_p5=58.80 p95_frametime_ms=17.006 monitor_fps_avg=59.67 draws_avg=369.4 draws_max=404 objects_avg=771.4 primitives_avg=611050 mem_static_avg_mb=95.77 obj_count=3652 node_count=1021.0 phys_ms_avg=0.992 phys_ms_p95=1.144 proc_ms_avg=18.805 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (7/9) complete=false
+=== PERF invocation 2026-12-18T05:56:26 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=2 moment=race_straight (already 7/9)
+PERF build q=2 scene_load_ms=176.0 instantiate_add_child_ms=705.1 first_frame_ms=82.2 phase=0
+PERF_RESULT q=2 moment=race_straight duration=3.02s frames=181 fps_min=58.93 fps_avg=60.00 fps_p95=60.64 fps_p5=59.36 p95_frametime_ms=16.845 monitor_fps_avg=58.41 draws_avg=442.6 draws_max=461 objects_avg=1022.8 primitives_avg=516008 mem_static_avg_mb=100.02 obj_count=3832 node_count=1021.0 phys_ms_avg=0.610 phys_ms_p95=1.311 proc_ms_avg=16.084 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=111.0
+PERF saved (8/9) complete=false
+=== PERF invocation 2026-12-18T05:57:01 headless=false display=Windows ===
+PERF meta engine=4.7.2-stable (official) gpu=NVIDIA GeForce RTX 5060 Laptop GPU vendor=NVIDIA method=gl_compatibility driver=opengl3 display=Windows window=[1600.0, 900.0] viewport=[1600.0, 900.0] vsync_setting=1
+PERF next condition q=2 moment=race_corner_parabolica (already 8/9)
+PERF build q=2 scene_load_ms=232.4 instantiate_add_child_ms=1296.7 first_frame_ms=106.5 phase=0
+PERF_RESULT q=2 moment=race_corner_parabolica duration=3.02s frames=181 fps_min=57.90 fps_avg=60.00 fps_p95=61.47 fps_p5=58.79 p95_frametime_ms=17.010 monitor_fps_avg=60.13 draws_avg=176.0 draws_max=176 objects_avg=755.0 primitives_avg=502475 mem_static_avg_mb=99.78 obj_count=3775 node_count=1021.0 phys_ms_avg=1.044 phys_ms_p95=1.085 proc_ms_avg=15.980 vsync_mode=1 window=[1600, 900] viewport=[1600.0, 900.0] speed_kmh=0.2
+PERF saved (9/9) complete=true

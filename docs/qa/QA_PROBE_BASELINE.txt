@@ -1,0 +1,32 @@
+# QA_PROBE baseline — Flyby Motorsports QA Tur 3
+# Tarih: 2026-12-18 (Europe/Istanbul)
+# Worktree: default-workspace/wt-qa, dal gelistirme/qa, commit edff1f9 (baseline)
+# Komut (godot_run_headless): project_path=wt-qa scene="tests/qa_probe.tscn" timeout_ms=180000
+# Bağımsız çalıştırma: godot_run_headless(project_path=wt-qa, scene="tests/qa_probe.tscn", timeout_ms=180000) -> exit_code=0
+# Not: tests/qa_probe.gd değiştirilmedi.
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+TRACK: Monza 5793 m | 2897 samples | pit 2707..310 | start (0.0, 0.0, 0.0)
+QA_TRACK counts={ "asphalt@-4.0": 2894, "asphalt@-2.5": 2897, "asphalt@0.0": 2897, "asphalt@2.5": 2893, "asphalt@4.0": 2896, "none@-4.0": 3, "none@2.5": 4, "none@4.0": 1 }
+QA_TRACK escape_over_road_count=0
+QA_TRACK escape_over_road_first=[]
+QA_TRACK t1_center_bad=[] count=0
+QA_TRACK escape_own_rows_top=34/34
+QA_MASK car_collision_mask=5 boards_layer=4 collide=true
+QA_LINE placements=2898 lanes=[-2.0, 0.0, 2.0] step=3 bad_wheel_contacts=0 no_contact=0
+QA_LINE bad_first=[]
+QA_LINE nocontact_first=[]
+QA_LINE OK: full lap, all four tyres on asphalt/kerb in every sampled pose
+QA_LANDING frames_air=35 landed_frame=35 max_wheel_load_N=11773.0 max_spring_force_N=11773.0 static_avg_N=2453.0 peak_ratio=4.8
+QA_LANDING OK
+QA_PROBE PASS
+
+# stderr (zararsız kapanış uyarıları):
+# WARNING: 21 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+# ERROR: 10 resources still in use at exit (run with `--verbose` for details).
+
+# Yorum: Yol üstü 5 şeritte (offset -4.0, -2.5, 0, +2.5, +4.0) asphalt dışı "none" örnekleri vardır
+# (toplam 8 örnek; qa_probe bunları hata saymıyor: yalnız escape_asphalt/grass/gravel/kerb hatalı).
+# Bunlar qa_probe'un bilinen kapsam dışı boşluklarıdır; asıl "tam tur teker teması" testi 2.898 yerleşimde
+# 0 hatalı yüzey / 0 temassız teker ile PASS.
