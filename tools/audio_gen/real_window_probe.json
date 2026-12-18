@@ -1,0 +1,427 @@
+{
+  "port": 9105,
+  "timestamp": "2026-12-18 09:06:46",
+  "checks": [
+    {
+      "label": "proje_yolu",
+      "result": "C:/Users/mertc/OneDrive/Belgeler/deepseek-harness/default-workspace/wt-ses/"
+    },
+    {
+      "label": "pencere",
+      "result": {
+        "driver": "Windows",
+        "renderer": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "size": [
+          1600.0,
+          900.0
+        ],
+        "window": [
+          1600,
+          900
+        ]
+      }
+    },
+    {
+      "label": "baslangic_audio",
+      "result": {
+        "ambience_bus_db": -6.0,
+        "auto_sync_scene": true,
+        "boost": false,
+        "buses": {
+          "Ambience": {
+            "index": 3,
+            "send": "Master",
+            "volume_db": -6.0
+          },
+          "Music": {
+            "index": 1,
+            "send": "Master",
+            "volume_db": -4.0
+          },
+          "SFX": {
+            "index": 2,
+            "send": "Master",
+            "volume_db": -1.0
+          }
+        },
+        "loops": {
+          "ers_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "rain_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "wind_speed_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          }
+        },
+        "manual_control": false,
+        "master_mute": false,
+        "master_volume_db": -1.93820023536682,
+        "mode": "menu",
+        "music_bus_db": -4.0,
+        "music_playing": true,
+        "music_position": 6.478,
+        "music_volume_db": 0.0,
+        "paused": false,
+        "results_active": false,
+        "results_remaining": 0.0,
+        "results_return_mode": "menu",
+        "sfx_active_voices": 0,
+        "sfx_bus_db": -1.0,
+        "sfx_pool_size": 12,
+        "track": "menu_theme",
+        "weather": "dry",
+        "wind": false
+      }
+    },
+    {
+      "label": "ers_ve_ui_sfx",
+      "result": {
+        "bilinmeyen": false,
+        "countdown_beep": true,
+        "state": {
+          "ambience_bus_db": -6.0,
+          "auto_sync_scene": true,
+          "boost": false,
+          "buses": {
+            "Ambience": {
+              "index": 3,
+              "send": "Master",
+              "volume_db": -6.0
+            },
+            "Music": {
+              "index": 1,
+              "send": "Master",
+              "volume_db": -4.0
+            },
+            "SFX": {
+              "index": 2,
+              "send": "Master",
+              "volume_db": -1.0
+            }
+          },
+          "loops": {
+            "ers_loop": {
+              "playing": false,
+              "requested": false,
+              "volume_db": -60.0
+            },
+            "rain_loop": {
+              "playing": false,
+              "requested": false,
+              "volume_db": -60.0
+            },
+            "wind_speed_loop": {
+              "playing": false,
+              "requested": false,
+              "volume_db": -60.0
+            }
+          },
+          "manual_control": false,
+          "master_mute": false,
+          "master_volume_db": -1.93820023536682,
+          "mode": "menu",
+          "music_bus_db": -4.0,
+          "music_playing": true,
+          "music_position": 6.699,
+          "music_volume_db": 0.0,
+          "paused": false,
+          "results_active": false,
+          "results_remaining": 0.0,
+          "results_return_mode": "menu",
+          "sfx_active_voices": 1,
+          "sfx_bus_db": -1.0,
+          "sfx_pool_size": 12,
+          "track": "menu_theme",
+          "weather": "dry",
+          "wind": false
+        },
+        "ui_click": true,
+        "ui_hover": true
+      }
+    },
+    {
+      "label": "race_modu",
+      "result": {
+        "ambience_bus_db": -6.0,
+        "auto_sync_scene": true,
+        "boost": false,
+        "buses": {
+          "Ambience": {
+            "index": 3,
+            "send": "Master",
+            "volume_db": -6.0
+          },
+          "Music": {
+            "index": 1,
+            "send": "Master",
+            "volume_db": -4.0
+          },
+          "SFX": {
+            "index": 2,
+            "send": "Master",
+            "volume_db": -1.0
+          }
+        },
+        "loops": {
+          "ers_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "rain_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "wind_speed_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          }
+        },
+        "manual_control": true,
+        "master_mute": false,
+        "master_volume_db": -1.93820023536682,
+        "mode": "race",
+        "music_bus_db": -4.0,
+        "music_playing": true,
+        "music_position": 1.095,
+        "music_volume_db": 0.0,
+        "paused": false,
+        "results_active": false,
+        "results_remaining": 0.0,
+        "results_return_mode": "menu",
+        "sfx_active_voices": 0,
+        "sfx_bus_db": -1.0,
+        "sfx_pool_size": 12,
+        "track": "race_theme",
+        "weather": "dry",
+        "wind": false
+      }
+    },
+    {
+      "label": "engine_profili",
+      "result": {
+        "engine_active_baslangic": false,
+        "ers_dongu_calisiyor": true,
+        "katman_db_aktif_lmh": [
+          -18.9
+        ],
+        "katman_db_kapali": [
+          -80.0,
+          -80.0
+        ],
+        "lmh_eq_31hz_db": 2.40000009536743,
+        "lmh_lp_acik": true,
+        "lmh_profil": "monza_lmh",
+        "motor_bus_send": "Master",
+        "profil_auto_son": "flyby_gtp",
+        "profil_baslangic": "flyby_gtp",
+        "v10_eq_8k_db": 4.59999990463257,
+        "v10_lp_acik": false,
+        "v10_profil": "apex_v10"
+      }
+    },
+    {
+      "label": "time_attack_modu",
+      "result": {
+        "ambience_bus_db": -6.0,
+        "auto_sync_scene": true,
+        "boost": false,
+        "buses": {
+          "Ambience": {
+            "index": 3,
+            "send": "Master",
+            "volume_db": -6.0
+          },
+          "Music": {
+            "index": 1,
+            "send": "Master",
+            "volume_db": -4.0
+          },
+          "SFX": {
+            "index": 2,
+            "send": "Master",
+            "volume_db": -1.0
+          }
+        },
+        "loops": {
+          "ers_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "rain_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "wind_speed_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          }
+        },
+        "manual_control": true,
+        "master_mute": false,
+        "master_volume_db": -1.93820023536682,
+        "mode": "time_attack",
+        "music_bus_db": -4.0,
+        "music_playing": true,
+        "music_position": 0.953,
+        "music_volume_db": 0.0,
+        "paused": false,
+        "results_active": false,
+        "results_remaining": 0.0,
+        "results_return_mode": "menu",
+        "sfx_active_voices": 0,
+        "sfx_bus_db": -1.0,
+        "sfx_pool_size": 12,
+        "track": "time_attack_theme",
+        "weather": "dry",
+        "wind": false
+      }
+    },
+    {
+      "label": "practice_yagmur_ers",
+      "result": {
+        "ambience_bus_db": -6.0,
+        "auto_sync_scene": true,
+        "boost": true,
+        "buses": {
+          "Ambience": {
+            "index": 3,
+            "send": "Master",
+            "volume_db": -6.0
+          },
+          "Music": {
+            "index": 1,
+            "send": "Master",
+            "volume_db": -4.0
+          },
+          "SFX": {
+            "index": 2,
+            "send": "Master",
+            "volume_db": -1.0
+          }
+        },
+        "loops": {
+          "ers_loop": {
+            "playing": true,
+            "requested": true,
+            "volume_db": 0.0
+          },
+          "rain_loop": {
+            "playing": true,
+            "requested": true,
+            "volume_db": -0.128756761550903
+          },
+          "wind_speed_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          }
+        },
+        "manual_control": true,
+        "master_mute": false,
+        "master_volume_db": -1.93820023536682,
+        "mode": "practice",
+        "music_bus_db": -4.0,
+        "music_playing": true,
+        "music_position": 1.161,
+        "music_volume_db": -3.5,
+        "paused": false,
+        "results_active": false,
+        "results_remaining": 0.0,
+        "results_return_mode": "menu",
+        "sfx_active_voices": 0,
+        "sfx_bus_db": -1.0,
+        "sfx_pool_size": 12,
+        "track": "race_theme",
+        "weather": "rain",
+        "wind": false
+      }
+    },
+    {
+      "label": "dry_menu",
+      "result": {
+        "ambience_bus_db": -6.0,
+        "auto_sync_scene": true,
+        "boost": false,
+        "buses": {
+          "Ambience": {
+            "index": 3,
+            "send": "Master",
+            "volume_db": -6.0
+          },
+          "Music": {
+            "index": 1,
+            "send": "Master",
+            "volume_db": -4.0
+          },
+          "SFX": {
+            "index": 2,
+            "send": "Master",
+            "volume_db": -1.0
+          }
+        },
+        "loops": {
+          "ers_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          },
+          "rain_loop": {
+            "playing": true,
+            "requested": false,
+            "volume_db": -17.5830955505371
+          },
+          "wind_speed_loop": {
+            "playing": false,
+            "requested": false,
+            "volume_db": -60.0
+          }
+        },
+        "manual_control": true,
+        "master_mute": false,
+        "master_volume_db": -1.93820023536682,
+        "mode": "menu",
+        "music_bus_db": -4.0,
+        "music_playing": true,
+        "music_position": 0.708,
+        "music_volume_db": -22.2364921569824,
+        "paused": false,
+        "results_active": false,
+        "results_remaining": 0.0,
+        "results_return_mode": "menu",
+        "sfx_active_voices": 0,
+        "sfx_bus_db": -1.0,
+        "sfx_pool_size": 12,
+        "track": "menu_theme",
+        "weather": "dry",
+        "wind": false
+      }
+    },
+    {
+      "label": "pause_kontrol",
+      "result": {
+        "delta": 0.554187423358917,
+        "paused_flag_seen": true,
+        "paused_mode": "race",
+        "paused_music_playing": true,
+        "pos_after": 1.55477949523926,
+        "pos_before": 1.00059207188034,
+        "sfx_paused_ok": true,
+        "track": "race_theme"
+      }
+    }
+  ]
+}

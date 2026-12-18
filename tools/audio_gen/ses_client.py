@@ -12,11 +12,12 @@ Kullanim:
 from __future__ import annotations
 
 import json
+import os
 import socket
 import sys
 import time
 
-PORT = 9105
+PORT = int(os.environ.get("SES_PORT", "9105"))
 
 
 def send(command: str, params=None, port: int = PORT, timeout: float = 30.0, retries: float = 0.0):
