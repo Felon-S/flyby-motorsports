@@ -22,7 +22,9 @@ const ACCEL_BASE := 9.8           # m/s^2 launch acceleration budget
 # the shared profile (lap time scales roughly as 1 / factor). Calibrated on the
 # baseline car for ~1:35..1:45 AI laps; re-calibrate with the vehicle physics
 # profile after integration (all AI lap times move together with this value).
-const AI_BASE_SPEED_FACTOR := 1.17
+# Tur 3 physics fix (linear damp removed, top speed ~300 km/h) sonrasi
+# kalibre edildi: AI en iyi turlari ~1:44.7-1:52.6, 4 tur ~7:07-7:37.
+const AI_BASE_SPEED_FACTOR := 1.12
 
 # P1..P4. Race pace is deliberately not in grid order: the quick Katana GP and
 # Nordic Motor cars start from the back and have to overtake, while Veloce's

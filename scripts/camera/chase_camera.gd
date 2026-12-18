@@ -230,8 +230,16 @@ func _update_chase(delta: float, speed: float) -> void:
 
 func _update_hood(delta: float) -> void:
 	var xform := target.global_transform
-	_cam_pos = xform * Vector3(0.0, 0.57, -0.28)
-	var look := xform * Vector3(0.0, 0.52, -14.0)
+	var hood_eye := Vector3(0.0, 0.57, -0.28)
+	var hood_target := Vector3(0.0, 0.52, -14.0)
+	# TRELLIS.2 araç gövdeleri legacy Meshy modelinden daha yüksek/geniş;
+	# eski kaput kamerası bu modellerin içinde kalıp siyah ekran veriyordu.
+	# Onlarda tavan üstü "roof cam" kullan, legacy GTP aynen korunur.
+	if target.visual and target.visual.has_method("is_using_legacy_model") and not target.visual.is_using_legacy_model():
+		hood_eye = Vector3(0.0, 1.56, -0.25)
+		hood_target = Vector3(0.0, 1.12, -14.0)
+	_cam_pos = xform * hood_eye
+	var look := xform * hood_target
 	var hood_pos := _cam_pos
 	if _is_shake_enabled():
 		hood_pos += Vector3(sin(_time * 52.0), cos(_time * 47.0), 0.0) * clampf(target.speed_ms / 100.0, 0.0, 0.01)
