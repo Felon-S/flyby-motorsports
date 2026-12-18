@@ -140,6 +140,13 @@ func _update_car_select(delta: float) -> void:
 	var center := target.global_position
 	var radius := 5.8
 	var height := 1.65
+	var select_fov := 42.0
+	# TRELLIS.2 araçları legacy GTP'den daha uzun/geniş; showroom'da tüm gövde
+	# ve tekerler görünsün diye kamera biraz geri ve yukarı alınır.
+	if target.visual and target.visual.has_method("is_using_legacy_model") and not target.visual.is_using_legacy_model():
+		radius = 7.15
+		height = 1.95
+		select_fov = 44.0
 	var desired := center + Vector3(cos(_menu_angle) * radius, height, sin(_menu_angle) * radius)
 	var to_car := Vector3(center.x - desired.x, 0.0, center.z - desired.z)
 	var fwd := to_car.normalized() if to_car.length_squared() > 0.0001 else Vector3.FORWARD
@@ -148,7 +155,7 @@ func _update_car_select(delta: float) -> void:
 	_cam_pos = desired
 	_look_target = look
 	look_at_from_position(_cam_pos, _look_target, Vector3.UP)
-	_fov = 42.0 if delta <= 0.0 else lerpf(_fov, 42.0, 1.0 - exp(-5.0 * delta))
+	_fov = select_fov if delta <= 0.0 else lerpf(_fov, select_fov, 1.0 - exp(-5.0 * delta))
 	fov = _fov
 
 
