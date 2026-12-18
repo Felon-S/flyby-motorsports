@@ -1,0 +1,131 @@
+{
+  "id": "apex_v10",
+  "source_glb": "trellis2_apex_v10_gt3.glb",
+  "pipeline": "tools/trellis/process_vehicle.py (Blender 4.5.17 headless)",
+  "coordinate_system": {
+    "up": "+Y",
+    "forward": "-Z",
+    "right": "+X",
+    "units": "metres",
+    "ground_y": 0.0
+  },
+  "model": {
+    "length_m": 4.65,
+    "width_m": 2.344,
+    "height_m": 1.3913,
+    "raw_length": 1.00239,
+    "scale": 4.6389
+  },
+  "source_triangles": 293282,
+  "source_vertices": 237030,
+  "final_triangles": {
+    "Body": 60000,
+    "Wheel0": 3998,
+    "Wheel1": 4000,
+    "Wheel2": 3999,
+    "Wheel3": 3999
+  },
+  "final_total_triangles": 75996,
+  "budget": {
+    "body_tris": 60000,
+    "wheel_tris": 4000
+  },
+  "wheels": [
+    {
+      "index": 0,
+      "name": "Wheel0",
+      "axle": "front",
+      "side": "L",
+      "hub_gltf": [
+        -0.93,
+        0.4572,
+        -1.2001
+      ],
+      "hub_blender": [
+        -0.93,
+        1.2001,
+        0.4572
+      ],
+      "radius_m": 0.4466,
+      "cut_radius_m": 0.4487,
+      "width_m": 0.4538,
+      "triangles": 3998
+    },
+    {
+      "index": 1,
+      "name": "Wheel1",
+      "axle": "front",
+      "side": "R",
+      "hub_gltf": [
+        0.93,
+        0.4589,
+        -1.2001
+      ],
+      "hub_blender": [
+        0.93,
+        1.2001,
+        0.4589
+      ],
+      "radius_m": 0.4468,
+      "cut_radius_m": 0.4487,
+      "width_m": 0.4583,
+      "triangles": 4000
+    },
+    {
+      "index": 2,
+      "name": "Wheel2",
+      "axle": "rear",
+      "side": "L",
+      "hub_gltf": [
+        -0.9374,
+        0.4319,
+        1.3147
+      ],
+      "hub_blender": [
+        -0.9374,
+        -1.3147,
+        0.4319
+      ],
+      "radius_m": 0.4466,
+      "cut_radius_m": 0.4484,
+      "width_m": 0.4581,
+      "triangles": 3999
+    },
+    {
+      "index": 3,
+      "name": "Wheel3",
+      "axle": "rear",
+      "side": "R",
+      "hub_gltf": [
+        0.9374,
+        0.4299,
+        1.3147
+      ],
+      "hub_blender": [
+        0.9374,
+        -1.3147,
+        0.4299
+      ],
+      "radius_m": 0.4466,
+      "cut_radius_m": 0.4484,
+      "width_m": 0.4539,
+      "triangles": 3999
+    }
+  ],
+  "export": {
+    "texture_format": "AUTO",
+    "image_quality": 88,
+    "glb_bytes": 4427736
+  },
+  "timing_s": {
+    "total": 4.5
+  },
+  "chassis": {
+    "wheelbase_m": 2.5148,
+    "track_width_m": 1.8674,
+    "front_radius_m": 0.4467,
+    "rear_radius_m": 0.4466,
+    "front_hub_height_m": 0.458,
+    "rear_hub_height_m": 0.4309
+  }
+}
