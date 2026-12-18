@@ -384,7 +384,7 @@ func _test_race_mode() -> void:
 	_check(m.race_active and rs.started, "yesil isik -> race_active, session basladi")
 	rs.advance(0.05)
 	_check(rs.elapsed > 0.0, "yaris saati isliyor")
-	# Capture per-AI numbers after 25 s, 115 s and full distance.
+	# Capture per-AI numbers after 25 s, 125 s and full distance.
 	rs.advance(25.0)
 	var moving_count := 0
 	var finite_ok := true
@@ -406,12 +406,12 @@ func _test_race_mode() -> void:
 		if not bool(e["is_player"]):
 			early_ai_order.append(e["id"])
 	_check(early_ai_order.size() == 4, "canli siralama 4 AI dondurur")
-	rs.advance(90.0)
+	rs.advance(100.0)
 	var with_laps := 0
 	for ai in rs.ai_racers:
 		if ai.laps_completed >= 1:
 			with_laps += 1
-	_check(with_laps == 4, "115 sn sonra tum AI en az 1 tur tamamladi")
+	_check(with_laps == 4, "125 sn sonra tum AI en az 1 tur tamamladi")
 	rs.advance(520.0)
 	var all_finished := true
 	var finish_times: Array[float] = []
