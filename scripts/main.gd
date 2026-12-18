@@ -143,6 +143,23 @@ func _ready() -> void:
 	_track.set_start_lights(0, false)
 	_start_light_count = 0
 	_register_window_title()
+	# Tur 3 gorsel modulleri (autoload degil; main tarafindan eklenir).
+	var post_script := load("res://scripts/render/post_fx.gd")
+	if post_script:
+		var post_fx: Node = post_script.new()
+		post_fx.name = "PostFX"
+		add_child(post_fx)
+	var dressing_script := load("res://scripts/track/track_dressing.gd")
+	if dressing_script:
+		var dressing: Node = dressing_script.new()
+		dressing.name = "TrackDressing"
+		add_child(dressing)
+	var fx_script := load("res://scripts/fx/vehicle_fx.gd")
+	if fx_script:
+		var vehicle_fx: Node = fx_script.new()
+		vehicle_fx.name = "VehicleFX"
+		vehicle_fx.car = _car
+		add_child(vehicle_fx)
 
 	_autotest = _has_argument("--autotest")
 	_shot_mode = _has_argument("--shot")
@@ -198,56 +215,14 @@ func _register_window_title() -> void:
 # Environment
 # ---------------------------------------------------------------------------
 func _build_environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.13, 0.27, 0.48)
-	sky_mat.sky_horizon_color = Color(0.72, 0.70, 0.62)
-	sky_mat.sky_curve = 0.18
-	sky_mat.ground_bottom_color = Color(0.10, 0.12, 0.08)
-	sky_mat.ground_horizon_color = Color(0.42, 0.42, 0.34)
-	sky_mat.ground_curve = 0.05
-	sky_mat.sun_angle_max = 24.0
-	sky_mat.sun_curve = 0.12
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.60, 0.66, 0.72)
-	env.fog_light_energy = 0.7
-	env.fog_density = 0.0014
-	env.fog_sky_affect = 0.12
-	env.fog_aerial_perspective = 0.22
-
-	var world_env := WorldEnvironment.new()
-	world_env.name = "WorldEnvironment"
-	world_env.environment = env
-	add_child(world_env)
-
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-49.0, -34.0, 0.0)
-	sun.light_color = Color(1.0, 0.93, 0.82)
-	sun.light_energy = 1.35
-	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 190.0
-	sun.directional_shadow_blend_splits = true
-	add_child(sun)
-
-	var fill := DirectionalLight3D.new()
-	fill.name = "SkyFill"
-	fill.rotation_degrees = Vector3(-28.0, 148.0, 0.0)
-	fill.light_color = Color(0.62, 0.74, 0.95)
-	fill.light_energy = 0.22
-	fill.shadow_enabled = false
-	add_child(fill)
+	# Sky, sun/moon, ambient, fog, tonemap + lightning budget now live in
+	# scripts/render/render_director.gd (keeps main.gd small and lets the
+	# director react to Settings.changed: time_of_day / weather / quality).
+	var rd_script := load("res://scripts/render/render_director.gd")
+	if rd_script:
+		var director: Node = rd_script.new()
+		director.name = "RenderDirector"
+		add_child(director)
 
 
 # ---------------------------------------------------------------------------
