@@ -83,6 +83,7 @@ var _mode_card_heights: Array[float] = [102.0, 98.0, 98.0]
 var _utility_cards: Array[Button] = []
 var _mode_buttons: Array[Button] = []
 var _intro_tween: Tween
+var _intro_serial := 0
 
 # Garage card
 var _garage_card: PanelContainer
@@ -552,13 +553,15 @@ func _on_settings_pressed() -> void:
 	_set_settings_visible(true)
 
 
-## Currently selected unlocked car id (falls back to the first unlocked car).
+## Currently selected unlocked car id (falls back to the first unlocked car
+## in the catalog, e.g. when the stored id refers to a not-yet-unlocked car).
 func _selected_car_id() -> String:
-	if _selected_car.is_empty():
-		return ""
-	if not bool(_selected_car.get("unlocked", true)):
-		return ""
-	return String(_selected_car.get("id", ""))
+	if not _selected_car.is_empty() and bool(_selected_car.get("unlocked", true)):
+		return String(_selected_car.get("id", ""))
+	for car in _load_catalog_cars():
+		if bool(car.get("unlocked", false)):
+			return String(car.get("id", ""))
+	return ""
 
 
 # ---------------------------------------------------------------------------
@@ -1043,33 +1046,47 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------------------
 # Intro animation
 # ---------------------------------------------------------------------------
-func _play_intro() -> void:
-	if _intro_tween and _intro_tween.is_valid():
-		_intro_tween.kill()
+## Staggered fade + slide-in for the hero column and garage card. Every one of
+## these nodes is a direct child of a vertical container, so its resting
+## position.x is 0; the latest call wins if several are queued in one frame.
+func _intro_items() -> Array[Control]:
 	var items: Array[Control] = []
 	for node in [_brand_row, _title_block, _tagline_row, _practice_button, _race_button, _time_attack_button, _settings_button, _quit_button, _garage_card]:
 		if node is Control:
 			items.append(node as Control)
+	return items
+
+
+func _play_intro() -> void:
+	_intro_serial += 1
+	var serial := _intro_serial
+	if _intro_tween and _intro_tween.is_valid():
+		_intro_tween.kill()
+	var items := _intro_items()
 	if items.is_empty() or not is_inside_tree():
 		return
-	for n in items:
-		if n.modulate.a <= 0.01:
-			n.modulate.a = 0.0
 	await get_tree().process_frame
-	if not is_inside_tree() or not visible:
+	if serial != _intro_serial or not is_inside_tree() or not visible:
 		return
-	var bases: Array[float] = []
 	for n in items:
-		bases.append(n.position.x)
-		if n.modulate.a <= 0.01:
-			n.position.x = bases[bases.size() - 1] - 26.0
+		n.modulate.a = 0.0
+		n.position.x = -26.0
 	_intro_tween = create_tween()
 	_intro_tween.set_parallel(true)
 	for i in items.size():
 		var n: Control = items[i]
 		var delay := 0.035 * float(i)
 		_intro_tween.tween_property(n, "modulate:a", 1.0, 0.34).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-		_intro_tween.tween_property(n, "position:x", bases[i], 0.44).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		_intro_tween.tween_property(n, "position:x", 0.0, 0.44).set_delay(delay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+
+func _reset_intro_state() -> void:
+	_intro_serial += 1
+	if _intro_tween and _intro_tween.is_valid():
+		_intro_tween.kill()
+	for n in _intro_items():
+		n.modulate.a = 1.0
+		n.position.x = 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -1219,6 +1236,5 @@ func show_menu() -> void:
 
 func hide_menu() -> void:
 	visible = false
-	if _intro_tween and _intro_tween.is_valid():
-		_intro_tween.kill()
+	_reset_intro_state()
 	_set_settings_visible(false)
