@@ -8,6 +8,16 @@ hayalet tur, gün batımı–gece–yağmur atmosferleri, prosedürel PBR dokula
 
 ![Flyby Motorsports v2.0](screenshot.png)
 
+## Galeri (gerçek oyun penceresi, 1600×900)
+
+| Showroom — FLYBY Hypercar LMH | Yağmurlu yarış — Vortex GT3 ile 154 km/s |
+| --- | --- |
+| ![Showroom LMH](docs/screenshots/final_showroom_lmh.png) | ![Yağmurda yarış](docs/screenshots/final_rain_drive.png) |
+| **Gece yarışı — Aurora LMH ile 162 km/s** | **Sıralama / Zaman Saldırısı — LMH, canlı delta ve ERS** |
+| ![Gece yarışı](docs/screenshots/final_night_drive.png) | ![Zaman saldırısı](docs/screenshots/final_time_attack.png) |
+
+Diğer tüm kareler: APEX, Aurora, Vortex ve GTP showroom görünümleri, roof-cam, gün batımı, gece/yağmur presetleri ve VFX kanıtları `docs/screenshots/final_*.png` ve `gorsel_*.png` altındadır.
+
 ## v2.0 "Next-Gen Grid" yenilikleri
 
 - **Görsel motor:** `RenderDirector` ile prosedürel gökyüzü (güneş, ay, yıldızlar, bulutlar),
