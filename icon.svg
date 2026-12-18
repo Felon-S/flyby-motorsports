@@ -1,8 +1,82 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect width="256" height="256" rx="48" fill="#0b1118"/>
-  <rect x="16" y="16" width="224" height="224" rx="38" fill="none" stroke="#1b2733" stroke-width="2"/>
-  <polygon points="44,198 82,198 130,58 92,58" fill="#ff5b14"/>
-  <polygon points="78,198 96,198 144,58 126,58" fill="#c93f08" opacity="0.85"/>
-  <path d="M132 72 H198 V96 H158 V120 H188 V144 H158 V188 H132 Z" fill="#f2f6fa"/>
-  <rect x="44" y="212" width="58" height="6" rx="3" fill="#3ccae0"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05080f"/>
+      <stop offset="0.55" stop-color="#0b1524"/>
+      <stop offset="1" stop-color="#10243a"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a3d"/>
+      <stop offset="0.48" stop-color="#ff5b14"/>
+      <stop offset="0.52" stop-color="#38d2ea"/>
+      <stop offset="1" stop-color="#1c7d9c"/>
+    </linearGradient>
+    <linearGradient id="slashHot" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff4a0a"/>
+      <stop offset="0.55" stop-color="#ff7a2e"/>
+      <stop offset="1" stop-color="#ffc07a"/>
+    </linearGradient>
+    <linearGradient id="slashDeep" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c2104"/>
+      <stop offset="1" stop-color="#d4480e"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#edf5ff"/>
+      <stop offset="1" stop-color="#a9c8e4"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38d2ea"/>
+      <stop offset="1" stop-color="#0f6f8d"/>
+    </linearGradient>
+    <radialGradient id="glowOrange" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff5b14" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ff5b14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38d2ea" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#38d2ea" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="52" fill="url(#bg)"/>
+  <!-- ambient light spills -->
+  <circle cx="78" cy="170" r="118" fill="url(#glowOrange)"/>
+  <circle cx="214" cy="74" r="104" fill="url(#glowCyan)"/>
+  <!-- subtle racing telemetry grid -->
+  <g stroke="#9fc3e0" stroke-opacity="0.055" stroke-width="1">
+    <path d="M0 46 H256 M0 86 H256 M0 126 H256 M0 166 H256 M0 206 H256"/>
+    <path d="M42 0 V256 M82 0 V256 M122 0 V256 M162 0 V256 M202 0 V256"/>
+  </g>
+  <!-- speed streaks -->
+  <g>
+    <polygon points="18,92 36,70 102,70 84,92" fill="#38d2ea" opacity="0.20"/>
+    <polygon points="24,116 39,100 94,100 79,116" fill="#ffffff" opacity="0.07"/>
+    <polygon points="226,112 250,84 250,108 238,123" fill="#ff7a2e" opacity="0.30"/>
+    <polygon points="214,134 250,90 250,102 224,134" fill="#ff7a2e" opacity="0.18"/>
+  </g>
+  <!-- checkered motorsport strip -->
+  <g opacity="0.92">
+    <rect x="164" y="196" width="12" height="12" fill="#f2f6fa"/>
+    <rect x="188" y="196" width="12" height="12" fill="#f2f6fa"/>
+    <rect x="176" y="208" width="12" height="12" fill="#f2f6fa" opacity="0.72"/>
+    <rect x="200" y="208" width="12" height="12" fill="#f2f6fa" opacity="0.72"/>
+    <rect x="164" y="220" width="12" height="12" fill="#f2f6fa" opacity="0.45"/>
+    <rect x="188" y="220" width="12" height="12" fill="#f2f6fa" opacity="0.45"/>
+  </g>
+  <!-- F monogram: layered speed slashes + bold letter -->
+  <g>
+    <polygon points="28,204 72,204 113,74 69,74" fill="url(#slashDeep)" opacity="0.9"/>
+    <polygon points="38,204 80,204 128,60 86,60" fill="url(#slashHot)"/>
+    <polygon points="38,204 52,204 100,60 86,60" fill="#ffd5ab" opacity="0.35"/>
+    <polygon points="77,204 96,204 144,60 125,60" fill="#ff8a3d" opacity="0.85"/>
+    <path d="M128 66 H206 V94 H162 V118 H192 V146 H162 V198 H128 Z" fill="url(#silver)"/>
+    <path d="M128 66 H206 V74 H136 V198 H128 Z" fill="#ffffff" opacity="0.55"/>
+    <rect x="186" y="150" width="6" height="44" rx="3" fill="#ff8a3d" opacity="0.9"/>
+  </g>
+  <rect x="28" y="226" width="72" height="6" rx="3" fill="url(#cyan)"/>
+  <rect x="106" y="226" width="20" height="6" rx="3" fill="#ff5b14"/>
+  <!-- neon frame -->
+  <rect x="7" y="7" width="242" height="242" rx="46" fill="none" stroke="url(#frame)" stroke-width="2.5" opacity="0.9"/>
+  <rect x="14" y="14" width="228" height="228" rx="40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
 </svg>
